@@ -1,0 +1,906 @@
+part: sure-ui
+title: sure-ui invariant spec
+version: "0.3.8"
+status: specified
+owner: sure-ui owner agent
+license: MIT
+updated: "2026-11-30"
+brain:
+  name: sure-ui
+  project: "."
+  recall: "empty on 2026-11-30 (positronic_info ok; recall/query returned 0 results)"
+depends_on:
+  - "own generated theme data (src/generated/themes.ts)"
+consumers:
+  - sure-mail
+  - sure-factor
+  - management-console
+  - plugin-ui-future
+
+public_contracts:
+  - name: compose
+    shape: "({ theme: string; components?: readonly ComponentName[] | 'all'; mobile?: boolean; extra?: string }) => string"
+    version: "0.3.8"
+  - name: stripLayers
+    shape: "(css: string) => string"
+    version: "0.3.8"
+  - name: LAYER_DECL
+    shape: "'@layer sure.tokens, sure.components, sure.mobile;'"
+    version: "0.3.8"
+  - name: COMPONENTS
+    shape: "readonly ComponentName[]"
+    version: "0.3.8"
+  - name: MAIL_COMPONENTS
+    shape: "readonly string[] (6 opt-in families)"
+    version: "0.3.8"
+  - name: SHARED_OPT_IN
+    shape: "readonly string[] (settings)"
+    version: "0.3.8"
+  - name: themes
+    shape: "Record<ThemeName, string>; root re-exports nord/forest/dracula/dark/positronic; ./themes adds visionSystem/visionAtkinson by name"
+    version: "0.3.8"
+  - name: mobileLayer
+    shape: "string"
+    version: "0.3.8"
+  - name: VERSION
+    shape: "string (equals package.json.version)"
+    version: "0.3.8"
+  - name: SURE_TYPOGRAPHY
+    shape: "Record<TypographyKind, TypographyStyle>"
+    version: "0.3.8"
+  - name: showNotification
+    shape: "(n: Notification) => void"
+    version: "0.3.8"
+  - name: clearNotifications
+    shape: "(mode?: NotificationMode) => void"
+    version: "0.3.8"
+  - name: mountThemeSwitcher
+    shape: "(options?: ThemeSwitcherOptions) => ThemeSwitcher"
+    version: "0.3.8"
+  - name: applyTheme
+    shape: "(theme: ThemeName, defaultTheme?: ThemeName) => void"
+    version: "0.3.8"
+
+error_taxonomy:
+  E_THEME: "unknown theme passed to compose(); throws before emitting CSS"
+  E_COMPONENT: "unknown component passed to compose(); throws before emitting CSS"
+  E_LAYER: "stripLayers() sees malformed layered input (unbalanced braces or trailing content); non-layer input is returned unchanged"
+  E_NOTIFICATION_MODE: "showNotification() gets an unknown mode"
+  W_CONTRAST: "measured pair below threshold; unit test fails or browser QA flags"
+  W_A11Y: "required structural affordance missing; review/spec violation"
+  W_DEPRECATION: "public name removed without the deprecation window"
+
+invariants:
+  - id: SURE-UI-001
+    title: compose is pure and deterministic
+    statement: >
+      compose() is a pure function of (theme, components, mobile, extra): it performs
+      no I/O, reads no clock, randomness, DOM, or mutable module state, and returns the
+      same CSS string for the same inputs on every call and in every process. An unknown
+      theme or component name causes a throw before any CSS is returned; no partial or
+      fallback stylesheet is emitted.
+    type: compatibility
+    enforcement:
+      - "vitest compose suite: all seven themes byte-identical to the frozen 0.1.9 fixture after stripLayers"
+      - "vitest: unknown theme and unknown component throw named errors"
+      - "CI: .github/workflows/ci.yml runs npm test"
+    evidence:
+      - src/index.test.ts
+      - src/compose.ts
+      - src/__fixtures__/themes-0.1.9.json
+      - .github/workflows/ci.yml
+    status: tested
+    failure: >
+      throw E_THEME (current message: unknown theme "<name>" — valid themes: …) or
+      E_COMPONENT (current message: unknown component "<name>" — valid components: …);
+      no CSS emitted. No fallback theme or partial output.
+
+  - id: SURE-UI-002
+    title: layer wrapping and stripping are byte-stable
+    statement: >
+      Every non-empty output starts with exactly
+      "@layer sure.tokens, sure.components, sure.mobile;" and emits the three blocks in
+      that order. sure.tokens carries token declarations only; sure.components carries
+      component rules and the trusted extra string; sure.mobile carries mobile/touch
+      rules. stripLayers() removes the declaration, the wrapper braces/newlines, and the
+      inter-block separator newlines; it preserves all inner bytes. Input that does not
+      start with the layer declaration is returned unchanged (legacy/non-layer
+      pass-through); layered input with unbalanced braces or trailing content throws.
+      mobile:false removes only the mobile block. Output ends with one trailing LF.
+    type: compatibility
+    enforcement:
+      - "vitest: statement first and block order for all seven themes"
+      - "vitest: stripLayers(compose({theme})) equals the frozen fixture"
+      - "vitest: mobile:false drops only the mobile block; extra lands inside components"
+      - "vitest mail: mail tokens/rules/touch rules land in their respective layers"
+    evidence:
+      - src/index.test.ts
+      - src/mail.test.ts
+      - src/compose.ts
+      - src/__fixtures__/themes-0.1.9.json
+    status: tested
+    failure: >
+      Non-layer input is returned unchanged by design. Layered input that is malformed
+      throws E_LAYER (stripLayers: unbalanced braces inside <layer> or stripLayers:
+      trailing content after layers: …). compose never returns malformed layer
+      scaffolding for its own options; no silent unwrapping.
+
+  - id: SURE-UI-003
+    title: opt-in families never enter the default bundle
+    statement: >
+      The default components:'all' path never emits a mail-* rule, a --mail-* token, a
+      mail touch rule, or a .sure-settings* class. Mail and settings families appear only
+      when explicitly named in components. Selecting one mail family emits that family's
+      component rules plus the whole shared --mail-* token vocabulary and the whole
+      mailMobile touch block (both shared by design), but not the other five families'
+      component rules. Selecting settings does not emit mail and vice versa.
+    type: compatibility
+    enforcement:
+      - "vitest: no theme ships .sure-mail-list, --mail- or mail touch rules by default"
+      - "vitest: default all output does not contain .sure-settings__tab"
+      - "vitest: COMPONENTS equals generated families plus exactly the opt-in set"
+      - "frozen fixture: compose(all) remains byte-identical"
+    evidence:
+      - src/mail.test.ts
+      - src/settings.test.ts
+      - src/index.test.ts
+      - src/__fixtures__/themes-0.1.9.json
+    status: hardened
+    failure: >
+      A leak is a test failure that blocks build/publish (no runtime degradation path).
+      Selecting one family must not silently pull in the others; the shared --mail-*
+      vocabulary is intentionally whole.
+
+  - id: SURE-UI-004
+    title: public BEM class names are a versioned contract
+    statement: >
+      A class listed in the public inventory is supported. It may not be renamed or
+      removed except as a breaking change under SURE-UI-011. Modifier classes (--*),
+      state hooks (.is-*, .active), and documented attributes are contract when listed.
+      Selectors not listed in the inventory are incidental and may change in any
+      release. Adding a family, class, modifier, state hook, or token is additive.
+    type: compatibility
+    enforcement:
+      - "partial vitest: family-specific class-presence contracts (mail, settings, document, figure, footer, regions)"
+      - "review: compare compose() output against docs/INVARIANTS.md §4.1 / spec/invariants.yaml public_classes"
+      - "missing: one canonical inventory test and a deprecation checker"
+    evidence:
+      - src/mail.test.ts
+      - src/settings.test.ts
+      - src/document.test.ts
+      - src/index.test.ts
+      - docs/INVARIANTS.md
+    status: specified
+    failure: >
+      A removed or renamed public class is a breaking release error (W_DEPRECATION);
+      CI catches it only for the families that have a class-presence test. No runtime
+      error or fallback class is emitted.
+
+  - id: SURE-UI-005
+    title: accessibility is structural, not decorative
+    statement: >
+      (a) Every interactive component has a visible focus treatment derived from
+      --focus or the native UA ring; inputs that set outline:none replace it with a
+      token-derived ring. (b) State is exposed through native/ARIA hooks
+      (aria-invalid, aria-selected, aria-pressed, aria-current, hidden) and carries a
+      non-colour cue (text, weight, shape, dash, or label). (c) All motion honours
+      prefers-reduced-motion: reduce. (d) Interactive controls are native elements or
+      carry tabindex plus key handling. (e) Dynamic notifications are announced through
+      a live region or an appropriate role. CSS alone cannot supply roles, labels, or
+      keyboard handlers; consumers own the markup that satisfies b, d, and e.
+    type: safety
+    enforcement:
+      - "partial vitest: focus-visible rings on mail actionable elements derive from --focus"
+      - "partial vitest: aria state hooks exist for mail (selected/pressed/current/invalid)"
+      - "partial vitest: form/search aria-invalid styling exists"
+      - "browser QA: 21/21 hover/focus interaction checks (manual)"
+      - "missing: reduced-motion, live-region, keyboard, role/label, and non-colour-cue tests"
+    evidence:
+      - src/mail.test.ts
+      - src/index.test.ts
+      - experiments/browser-qa/runs/0.2.0b-unification/report.md
+      - docs/INVARIANTS.md
+    status: specified
+    failure: >
+      No runtime error; a missing affordance is a W_A11Y spec violation caught by
+      review/browser QA. Known current gaps: no prefers-reduced-motion rule; toasts and
+      status bars have no role/aria-live; side-panel items and toast click targets are
+      divs without keyboard access.
+
+  - id: SURE-UI-006
+    title: contrast is measured, not promised
+    statement: >
+      Every pair in the contrast register meets its threshold, or is listed as a known
+      exception with theme, pair, measured ratio, and rationale. Thresholds: normal text
+      >= 4.5:1, non-text/borders >= 3:1, vision-theme body/muted/link text >= 7:1.
+      Translucent tints are composited over the page before measurement. A new compose
+      output may not introduce an unlisted sub-threshold pair. The current register has
+      175/189 browser-measured pairs >= 4.5:1 and exactly 14 listed exceptions; mail and
+      settings rendered pairs are unmeasured.
+    type: safety
+    enforcement:
+      - "vitest: body/muted/link >= 4.5 and border >= 3 for all seven themes"
+      - "vitest: .btn-primary >= 4.5 and --on-accent on --accent >= 4.5 for all seven"
+      - "vitest: status inks and alert text on 10% tint >= 4.5 for all seven"
+      - "vitest: vision body/muted/link >= 7, border >= 3, type >= 112.5%, line-height >= 1.6"
+      - "manual browser QA: 189 computed pairs, translucent compositing; not in CI"
+    evidence:
+      - src/index.test.ts
+      - experiments/browser-qa/runs/0.2.0b-unification/report.md
+      - docs/INVARIANTS.md
+    status: tested
+    failure: >
+      W_CONTRAST: a gated pair below threshold fails npm test and blocks publish. The
+      manual browser QA verdict is a release check, not a CI gate; a new exception must
+      be added to the register, never silently accepted.
+
+  - id: SURE-UI-007
+    title: component CSS uses tokens, not literal palette values
+    statement: >
+      Shipped component CSS uses theme tokens/aliases for semantic colour and does not
+      declare literal palette values (#rgb, rgb(), hsl(), named colours) for color,
+      background, border-color, fill, stroke, or outline-color. Colour enters through
+      tokens, transparent, currentColor, or color-mix() over tokens. Themes may override
+      only tokens; shared component rules are byte-identical across themes. Shadow-only
+      black alpha is a temporary exception because no shadow token exists. Literal
+      palette values currently remain in .sure-session-item.active (color:#fff, twice)
+      and .sure-dialog-overlay (background:rgba(0,0,0,0.5)); these violate this
+      invariant.
+    type: compatibility
+    enforcement:
+      - "vitest: promoted regions declare no hex and derive hover from tokens"
+      - "vitest: footer uses no hex/rgb and uses --border/--muted"
+      - "vitest: document and figure blocks are token-only"
+      - "vitest: all mail blocks, mail tokens, and mail mobile are free of hex/rgb/hsl and font-family"
+      - "missing: a whole-output scan for literal semantic colours"
+    evidence:
+      - src/index.test.ts
+      - src/document.test.ts
+      - src/mail.test.ts
+      - src/components/shared.ts
+    status: specified
+    failure: >
+      A literal palette value pins one theme and is a compatibility defect. The current
+      known violations are listed, not hidden; they are not covered by a global gate.
+
+  - id: SURE-UI-008
+    title: no framework or runtime dependency in the core CSS path
+    statement: >
+      The core CSS path (root theme exports, ./compose, ./themes) has zero runtime and
+      peer dependencies. It imports only in-repo modules and performs no network, DOM,
+      Node-builtin, framework, or CSS-in-JS runtime access. Static component appearance
+      is fully described by CSS and requires no JavaScript. Optional helpers
+      (showNotification, mountThemeSwitcher) may use DOM APIs but are not imported by
+      the CSS path and are not required for component appearance.
+    type: safety
+    enforcement:
+      - "review: package.json has no dependencies, peerDependencies, or optionalDependencies"
+      - "review: src/compose.ts imports only in-repo CSS/data modules"
+      - "CI: npm ci installs devDependencies only; npm test builds and passes"
+      - "missing: automated assertion that the dependency fields stay empty"
+    evidence:
+      - package.json
+      - src/compose.ts
+      - src/styles/index.ts
+      - .github/workflows/ci.yml
+    status: specified
+    failure: >
+      Adding a runtime dependency is a packaging/compatibility break and must be
+      rejected in review. No runtime fallback; consumers install no peer packages.
+
+  - id: SURE-UI-009
+    title: mobile rules live in the mobile layer and are byte-stable
+    statement: >
+      All narrow-screen and touch adjustments live in @layer sure.mobile: the shared
+      mobileLayer plus opt-in mailMobile. The layer is emitted after sure.components,
+      contains only @media (max-width:640px), (hover:none), and (pointer:coarse) rules,
+      uses no !important and no colour declarations, and does not depend on source-order
+      tricks against component rules. The shared block is byte-identical in all seven
+      themes; mail touch rules append after it without changing its bytes; mobile:false
+      removes the whole layer.
+    type: compatibility
+    enforcement:
+      - "vitest: every theme ships the same mobile marker and the seven slices are byte-identical"
+      - "vitest: mobile layer follows body rules and contains 44px targets"
+      - "vitest: touch reveals hover-only affordances"
+      - "vitest: mail compose keeps the shared mobile bytes as a prefix"
+      - "review: no !important in source"
+    evidence:
+      - src/index.test.ts
+      - src/mail.test.ts
+      - src/styles/mobile.ts
+      - src/styles/mail-mobile.ts
+    status: hardened
+    failure: >
+      A diff to the shared block fails the identity test and blocks release. A missing
+      mobile block fails compose/mobile tests. No silent source-order fallback.
+
+  - id: SURE-UI-010
+    title: no consumer or domain classes enter the library
+    statement: >
+      Published output contains no class names, ids, or selectors specific to an
+      external consumer, organization, product domain, customer, or data domain.
+      Library-owned brand helpers (pp-*) are allowed only as documented public classes.
+      Domain-neutral layout blocks are allowed only when documented as public and
+      generic. Opt-in mail families are generic (mail-*) and must not name a specific
+      mail client, a consumer's DOM, or a product. experiments/ and docs/ are not
+      shipped.
+    type: compatibility
+    enforcement:
+      - "review: package.json files ships dist and fonts only"
+      - "review: source scan for consumer/product names and non-namespaced selectors"
+      - "missing: automated denylist/allowlist test"
+    evidence:
+      - package.json
+      - src/components/shared.ts
+      - src/components/mail.ts
+      - .npmignore
+    status: specified
+    failure: >
+      A consumer-specific class is a compatibility/privacy leak and blocks release.
+      Incidental generic selectors (.message, .msg-actions, .msg-body) are legacy and
+      explicitly not contract.
+
+  - id: SURE-UI-011
+    title: removals are versioned with a deprecation window
+    statement: >
+      Removing or renaming a public class, family, export, or theme is a breaking change.
+      While the package is 0.x it must bump the minor (0.y); from 1.0 it must bump the
+      major. It requires a deprecation notice for at least one minor release or 30 days
+      (whichever is longer), a migration note in README/docs, and a test proving the old
+      name still emits the old CSS until removal. Adding a family/class/modifier/token
+      is minor. A theme token-value change is patch only if all contrast gates still
+      pass; otherwise it is breaking. VERSION must equal package.json.version.
+    type: compatibility
+    enforcement:
+      - "vitest: VERSION equals package.json.version"
+      - "release review: deprecation notice, migration note, and removal test"
+      - "missing: deprecation registry and checker"
+    evidence:
+      - src/index.test.ts
+      - package.json
+      - docs/INVARIANTS.md
+    status: specified
+    failure: >
+      W_DEPRECATION: a removal without the window is a release-process violation, not a
+      runtime error. No compatibility shim is auto-generated.
+
+  - id: SURE-UI-012
+    title: HTML-producing helpers escape untrusted text
+    statement: >
+      Every helper that writes untrusted text into the DOM uses textContent, safe
+      attributes, or an escaping function. It never assigns untrusted text to an HTML
+      sink (innerHTML, outerHTML, insertAdjacentHTML, document.write) or to a
+      javascript:/data: URL. Notification message/level/mode/field and theme-switcher
+      label/theme names are untrusted at the boundary. No markdown-to-HTML renderer
+      ships in this package; .sure-markdown is CSS only, so HTML sanitization remains
+      the consumer's responsibility. Interpolating field into a CSS selector is a
+      separate robustness risk and must be escaped or avoided.
+    type: security
+    enforcement:
+      - "review: notifications.ts and theme-switcher.ts use textContent"
+      - "review: no innerHTML/outerHTML/insertAdjacentHTML/document.write in shipped src"
+      - "missing: an injection test for message, level, label, and field"
+    evidence:
+      - src/notifications.ts
+      - src/theme-switcher.ts
+      - src/mail.test.ts
+    status: specified
+    failure: >
+      An HTML sink with untrusted input is a security defect and blocks release. Current
+      helper risk: showNotification interpolates field into [name="…"], #… without
+      selector escaping; invalid input can throw or match an unintended element.
+
+  - id: SURE-UI-013
+    title: every used token is declared
+    statement: >
+      Every var(--token) referenced by library-emitted output (excluding the
+      consumer-supplied extra string) is declared in the same output, inside a selector,
+      and every theme declares the generic aliases it uses. A theme may add tokens but
+      may not reference an undeclared one. Mail blocks may use only the generic aliases
+      plus the --mail-* vocabulary declared by mailTokens.
+    type: compatibility
+    enforcement:
+      - "vitest: each theme references no undefined variable and declares the generic aliases inside a selector"
+      - "vitest: composed mail output references no undeclared variable"
+      - "vitest: mail blocks use only declared --mail-* tokens"
+      - "vitest: typography vars are declared exactly once inside :root"
+    evidence:
+      - src/index.test.ts
+      - src/mail.test.ts
+      - src/typography.test.ts
+      - src/generated/themes.ts
+    status: tested
+    failure: >
+      A browser silently drops a declaration with an undeclared var(); the build test
+      fails first. No runtime fallback token is invented.
+
+public_classes:
+  policy: >
+    A class is public only if listed here or in docs/INVARIANTS.md §4.1. Modifiers,
+    state hooks, and documented attributes are contract when listed. Unlisted selectors
+    are incidental and may change in any release.
+  stable:
+    form:
+      - sure-form
+      - sure-form__title
+      - sure-form__actions
+      - sure-form__group
+      - sure-form__field
+      - sure-form__message
+      - sure-form__label
+      - sure-form__error
+      - sure-form__help
+    modal:
+      - sure-modal__form
+      - sure-modal__field
+      - sure-modal__label
+      - sure-modal__error
+      - sure-modal__help
+    table:
+      - sure-table
+      - sure-table__header
+      - sure-table__cell
+      - sure-table__error
+      - sure-table__help
+    crud:
+      - sure-crud
+      - sure-crud__field
+      - sure-crud__label
+      - sure-crud__error
+      - sure-crud__help
+    search:
+      - sure-search
+      - sure-search__input
+      - sure-search__error
+      - sure-search__help
+      - sure-search__label
+    buttons:
+      - btn-primary
+      - btn-secondary
+      - btn-icon
+    toast:
+      - toast
+      - toast--error
+      - toast--success
+      - toast--info
+    status:
+      - status-bar
+      - status-bar--error
+      - status-bar--success
+      - status-bar--info
+    sidepanel:
+      - side-panel
+      - side-panel__title
+      - side-panel__item
+    auth:
+      - sure-auth__form
+      - sure-auth__header
+      - sure-auth__field
+      - sure-auth__label
+      - sure-auth__input
+      - sure-auth__input--error
+      - sure-auth__error
+      - sure-auth__help
+      - sure-auth__btn
+      - sure-auth__btn--social
+      - sure-auth__divider
+      - sure-auth__footer
+      - sure-auth__alert
+      - sure-auth__alert--error
+      - sure-auth__alert--success
+      - sure-auth__alert--info
+    dialog:
+      - sure-dialog-overlay
+      - sure-dialog
+      - sure-dialog__header
+      - sure-dialog__title
+      - sure-dialog__close
+      - sure-dialog__body
+      - sure-dialog__resize
+      - sure-dialog__resize--e
+      - sure-dialog__resize--n
+      - sure-dialog__resize--ne
+      - sure-dialog__resize--nw
+      - sure-dialog__resize--s
+      - sure-dialog__resize--se
+      - sure-dialog__resize--sw
+      - sure-dialog__resize--w
+    markdown:
+      - sure-markdown
+    sessions:
+      - sure-session-list
+      - sure-session-item
+      - sure-session-title
+      - sure-session-actions
+    menu:
+      - sure-menu
+      - sure-menu__item
+      - sure-menu__item--badged
+      - sure-menu__badge
+      - sure-menu__divider
+    regions:
+      - sure-toolbar
+      - sure-filters
+      - sure-note
+      - sure-panel
+      - sure-help
+      - sure-help__title
+      - sure-help__item
+      - sure-help__summary
+      - sure-help__details
+      - sure-help__example
+    composites:
+      - sure-toggle-group
+      - sure-toggle
+      - sure-row-actions
+      - sure-nav__item
+      - sure-nav__item--active
+      - visually-hidden
+    page:
+      - pp-wrap
+      - pp-btn
+      - pp-btn--ghost
+      - pp-card
+      - pp-badge
+      - pp-badge--ok
+      - pp-badge--warn
+      - pp-badge--beta
+    footer:
+      - sure-footer
+      - sure-footer__inner
+      - sure-footer__legal
+      - sure-footer__links
+      - sure-footer__link
+      - sure-footer__credit
+    document:
+      - sure-document
+      - sure-document__sheet
+      - sure-document__header
+      - sure-document__footer
+      - sure-document__zone
+      - sure-document__zone--center
+      - sure-document__zone--right
+      - sure-document__page
+      - sure-document__date
+      - sure-document__section
+      - sure-document__section--break-before
+      - sure-document__signature
+      - sure-document__graphic
+      - sure-document__graphic--monochrome
+      - sure-document__watermark
+      - sure-document__watermark--print
+      - sure-document__watermark--screen
+      - sure-document__header--no-rule
+      - sure-document__header--no-print
+      - sure-document__footer--no-rule
+      - sure-document__footer--no-print
+    figure:
+      - sure-figure
+      - sure-figure--show-data
+      - sure-figure__plot
+      - sure-figure__axis
+      - sure-figure__bar
+      - sure-figure__bar--alt
+      - sure-figure__line
+      - sure-figure__line--alt
+      - sure-figure__legend
+    settings:
+      - sure-settings
+      - sure-settings__nav
+      - sure-settings__tab
+      - sure-settings__body
+      - sure-settings__panel
+      - sure-settings__list
+      - sure-settings__actions
+      - sure-settings__status
+      - sure-settings__result
+    theme-switcher:
+      - sure-theme-switcher
+      - sure-theme-switcher__label
+      - sure-theme-switcher__select
+    mail-list:
+      - sure-mail-list
+      - sure-mail-list--comfortable
+      - sure-mail-list--compact
+      - sure-mail-list--stacked
+      - sure-mail-row
+      - sure-mail-row--unread
+      - sure-mail-row--flagged
+      - sure-mail-row--has-attachment
+      - sure-mail-row--selected
+      - sure-mail-row__check
+      - sure-mail-row__flag
+      - sure-mail-row__sender
+      - sure-mail-row__main
+      - sure-mail-row__subject
+      - sure-mail-row__preview
+      - sure-mail-row__attachments
+      - sure-mail-row__time
+      - sure-mail-row__actions
+    mail-thread:
+      - sure-mail-thread
+      - sure-mail-thread__header
+      - sure-mail-thread__title
+      - sure-mail-thread__meta
+      - sure-mail-thread__from
+      - sure-mail-thread__date
+      - sure-mail-thread__body
+      - sure-mail-thread__quote-toggle
+      - sure-mail-thread__quote
+      - sure-mail-thread__attachments
+      - sure-mail-thread__attachment
+    mail-folder-tree:
+      - sure-mail-tree
+      - sure-mail-tree__item
+      - sure-mail-tree__twisty
+      - sure-mail-tree__icon
+      - sure-mail-tree__label
+      - sure-mail-tree__count
+      - sure-mail-tree__drag
+    mail-compose:
+      - sure-mail-compose
+      - sure-mail-compose__address
+      - sure-mail-compose__label
+      - sure-mail-compose__chips
+      - sure-mail-compose__chip
+      - sure-mail-compose__chip-remove
+      - sure-mail-compose__input
+      - sure-mail-compose__subject
+      - sure-mail-compose__toolbar
+      - sure-mail-compose__tool
+      - sure-mail-compose__tool-divider
+      - sure-mail-compose__body
+      - sure-mail-compose__footer
+      - sure-mail-compose__status
+      - sure-mail-compose__actions
+    mail-action-bar:
+      - sure-mail-action-bar
+      - sure-mail-action
+      - sure-mail-action--archive
+      - sure-mail-action--junk
+      - sure-mail-action--delete
+      - sure-mail-action--move
+      - sure-mail-action--flag
+      - sure-mail-action--snooze
+      - sure-mail-action--flagged
+    mail-search:
+      - sure-mail-search
+      - sure-mail-search__input
+      - sure-mail-search__filters
+      - sure-mail-search__chip
+  state_hooks:
+    - is-selected
+    - is-collapsed
+    - is-dragging
+    - is-drop-target
+    - is-active
+    - active
+  attribute_hooks:
+    - '[aria-invalid="true"]'
+    - '[aria-selected="true"]'
+    - '[aria-pressed="true"]'
+    - '[aria-current]'
+    - '[hidden]'
+  dom_hooks:
+    - "#sure-ui-theme"
+    - "#sure-theme-switcher"
+  helper_emitted_unstyled:
+    - field-error
+  incidental:
+    - message
+    - msg-actions
+    - msg-body
+    - field
+    - field-input
+
+contrast:
+  thresholds:
+    text: ">= 4.5:1"
+    non_text_and_borders: ">= 3:1"
+    vision_text: ">= 7:1"
+    rule: "inclusive; 4.49:1 fails the text gate; any new unlisted sub-threshold pair fails the browser verdict and blocks release"
+  unit_gates:
+    - "body, muted, links on page/card; border on page/card — all 7 themes"
+    - ".btn-primary ink on background — all 7 themes"
+    - "--on-accent on --accent — all 7 themes"
+    - "status inks and sure-auth__alert--* text on 10% tint composited over --bg — all 7 themes"
+    - "vision body/muted/link >= 7; vision border >= 3; --font-size >= 112.5%; --line-height >= 1.6"
+  browser_qa:
+    run: "0.2.0b-unification"
+    date: "2026-10-10"
+    sha: "ae02230-dirty"
+    pairs_measured: 189
+    pairs_at_or_above_4_5: 175
+    interactions: "21/21"
+    mobile: "7/7"
+    verdict: pass
+    note: "Manual Playwright harness; not in CI; predates 0.3.8. Mail/settings pairs unmeasured."
+  exceptions:
+    - theme: nord
+      pair: form-error
+      ratio: 3.55
+      note: pre-existing
+    - theme: nord
+      pair: toast-error
+      ratio: 4.09
+      note: known
+    - theme: nord
+      pair: status-error
+      ratio: 4.09
+      note: pre-existing 3.55
+    - theme: nord
+      pair: sidepanel-item
+      ratio: 4.09
+      note: known
+    - theme: forest
+      pair: toast-success
+      ratio: 3.93
+      note: known
+    - theme: forest
+      pair: status-success
+      ratio: 3.93
+      note: pre-existing 3.48
+    - theme: dracula
+      pair: session-active
+      ratio: 2.41
+      note: pre-existing; literal #fff
+    - theme: dracula
+      pair: session-title
+      ratio: 2.41
+      note: pre-existing; literal #fff
+    - theme: dracula
+      pair: link
+      ratio: 1.52
+      note: pre-existing
+    - theme: dark
+      pair: session-active
+      ratio: 1.25
+      note: pre-existing; literal #fff
+    - theme: dark
+      pair: session-title
+      ratio: 1.25
+      note: pre-existing; literal #fff
+    - theme: dark
+      pair: link
+      ratio: 1.82
+      note: pre-existing
+    - theme: positronic
+      pair: session-active
+      ratio: 2.61
+      note: pre-existing; literal #fff
+    - theme: positronic
+      pair: session-title
+      ratio: 2.61
+      note: pre-existing; literal #fff
+
+nonconformances:
+  - id: A11Y-1
+    gap: "No prefers-reduced-motion rule; .toast runs slideIn 0.2s and several transitions."
+    blocks: SURE-UI-005
+  - id: A11Y-2
+    gap: "Notifications have no role/aria-live; side-panel items and toast click targets are divs without keyboard access."
+    blocks: SURE-UI-005
+  - id: A11Y-3
+    gap: "No automated keyboard, role, label, or non-colour-cue test."
+    blocks: SURE-UI-005
+  - id: TOKEN-1
+    gap: ".sure-session-item.active and its action buttons use literal #fff for ink."
+    blocks: SURE-UI-007
+  - id: TOKEN-2
+    gap: ".sure-dialog-overlay uses rgba(0,0,0,0.5) as a surface."
+    blocks: SURE-UI-007
+  - id: TOKEN-3
+    gap: "Black-alpha box-shadows in sidepanel, toast, auth, dialog; shadow-only exception."
+    blocks: SURE-UI-007
+  - id: CONTRAST-1
+    gap: "14 pairs in the contrast register remain below AA."
+    blocks: SURE-UI-006
+  - id: CONTRAST-2
+    gap: "Browser QA is manual, not in CI; mail/settings pairs unmeasured."
+    blocks: SURE-UI-006
+  - id: CLASS-1
+    gap: "No single canonical class-contract test or deprecation checker; family tests cover subsets."
+    blocks: SURE-UI-004, SURE-UI-011
+  - id: EXPORT-1
+    gap: "Root export re-exports only five named themes; visionSystem/visionAtkinson are available via the themes map and ./themes subpath, but not as root named exports."
+    blocks: SURE-UI-004, SURE-UI-011
+  - id: ESCAPE-1
+    gap: "No escaping test; showNotification interpolates field into a CSS selector without escaping."
+    blocks: SURE-UI-012
+  - id: DEPS-1
+    gap: "No automated assertion that dependencies/peerDependencies stay empty."
+    blocks: SURE-UI-008
+  - id: BROWSER-1
+    gap: "No support matrix or fallback for browsers without @layer; the whole theme is ignored."
+    blocks: SURE-UI-002, SURE-UI-009
+  - id: BOUND-1
+    gap: "No byte budget gate; measured reference only."
+    blocks: SURE-UI-001
+
+open_items:
+  - id: OPEN-SURE-UI-001
+    question: "Add a determinism/property test (repeated calls, option permutations, stripLayers brace fuzz)."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-001
+  - id: OPEN-SURE-UI-002
+    question: "Re-run browser QA at 0.3.8 and wire it (or a release gate) into CI; add mail/settings pairs."
+    owner: sure-ui owner
+    due: "before next release"
+    blocks_hardened: SURE-UI-006
+  - id: OPEN-SURE-UI-003
+    question: "Decide and fix the 14 sub-AA pairs: session-* (literal #fff), dark/dracula links, nord/forest status/toast."
+    owner: operator + sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-006, SURE-UI-007
+  - id: OPEN-SURE-UI-004
+    question: "Add prefers-reduced-motion, notification live regions/roles, and keyboard access for clickable notification items."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-005
+  - id: OPEN-SURE-UI-005
+    question: "Publish the canonical class inventory as a test and add a deprecation checker."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-004, SURE-UI-011
+  - id: OPEN-SURE-UI-006
+    question: "Decide whether .message/.msg-actions/.msg-body are public legacy, namespaced, or removed."
+    owner: operator
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-010
+  - id: OPEN-SURE-UI-007
+    question: "Add escaping tests and stop interpolating field into a CSS selector; handle missing document/localStorage."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-012
+  - id: OPEN-SURE-UI-008
+    question: "Declare a browser support matrix and either a no-@layer fallback or an explicit non-support statement."
+    owner: operator
+    due: "before 1.0"
+    blocks_hardened: SURE-UI-002, SURE-UI-009
+  - id: OPEN-SURE-UI-009
+    question: "Adopt a byte budget and a CI assertion that dependencies/peerDependencies stay empty."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-001, SURE-UI-008
+  - id: OPEN-SURE-UI-010
+    question: "Remove literal #fff/black surface values or add tokens; keep the shadow-alpha exception explicit."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-007
+  - id: OPEN-SURE-UI-011
+    question: "Validate extra braces or document it as trusted-only with a guard."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-002
+  - id: OPEN-SURE-UI-012
+    question: "Add contrast/fidelity checks for mail and settings families beyond token-level neutrality."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-006
+  - id: OPEN-SURE-UI-013
+    question: "Write the management-console upgrade note for layered CSS and duplicated :root tokens."
+    owner: sure-ui owner
+    due: "before upgrade"
+    blocks_hardened: SURE-UI-002
+  - id: OPEN-SURE-UI-014
+    question: "Decide whether field-error should be styled and whether the side-panel title should be configurable/localized."
+    owner: operator
+    due: "0.5.0"
+    blocks_hardened: SURE-UI-012
+  - id: OPEN-SURE-UI-015
+    question: "Verify the top-level JSON import (VERSION) across supported bundlers; document or replace it."
+    owner: sure-ui owner
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-008
+  - id: OPEN-SURE-UI-016
+    question: "Decide whether to re-export visionSystem/visionAtkinson from the package root for symmetry, or document the themes map / ./themes subpath as the only path."
+    owner: operator
+    due: "0.4.0"
+    blocks_hardened: SURE-UI-004, SURE-UI-011
+
+change_log:
+  - date: "2026-11-30"
+    change: "Initial watertight invariant spec at baseline 0.3.8: compose/layers, opt-in families, public classes, a11y/contrast registers, tokens, dependency/mobile/versioning/escaping rules, gaps and OPEN items."
+    version: "0.3.8"
