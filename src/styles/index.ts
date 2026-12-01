@@ -17,6 +17,7 @@ export const visionSystem = compose({ theme: 'vision-system' })
 export const visionAtkinson = compose({ theme: 'vision-atkinson' })
 
 export { mobileLayer } from './mobile.js'
+export { consoleLayer, consoleMobile, PHOSPHOR } from './console.js'
 
 export const themes = {
   nord,

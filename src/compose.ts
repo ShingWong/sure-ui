@@ -10,7 +10,14 @@
 // narrow-screen tuning never depends on source order. The fixture test
 // proves the wrapping is pure: stripLayers(compose(all)) is byte-identical
 // to the frozen pre-layer strings.
+//
+// The CRT console is a MODE, not a component family: `console: true`
+// appends consoleLayer inside sure.components (after `extra`) and
+// consoleMobile after the shared mobile block inside sure.mobile. It is
+// off by default so the frozen fixture and every exported `themes` string
+// keep their exact bytes.
 import { mobileLayer } from './styles/mobile.js'
+import { consoleLayer, consoleMobile } from './styles/console.js'
 import { mailMobile } from './styles/mail-mobile.js'
 import { mailTokens } from './styles/mail-tokens.js'
 import { tokens, runs } from './generated/themes.js'
@@ -96,6 +103,14 @@ export interface ComposeOptions {
   /** Append the shared mobile & touch layer (default true). */
   mobile?: boolean
   /**
+   * Append the opt-in CRT console layer (default false). It lands INSIDE
+   * sure.components, after the normal component runs and `extra`; with
+   * `mobile: true` its narrow-screen pane collapse is appended to
+   * sure.mobile after the shared block. Off by default: adding it to the
+   * default output would break the frozen 0.1.9 fixture.
+   */
+  console?: boolean
+  /**
    * Extra CSS appended at the END of the components layer — inside the
    * layer, so specificity resolves normally against the block rules.
    * Callers use it for class names sure-ui does not own (generator template
@@ -106,7 +121,7 @@ export interface ComposeOptions {
   extra?: string
 }
 
-export function compose({ theme, components = 'all', mobile = true, extra }: ComposeOptions): string {
+export function compose({ theme, components = 'all', mobile = true, console: withConsole = false, extra }: ComposeOptions): string {
   const tokensOf = tokens[theme]
   if (tokensOf === undefined) {
     throw new Error(`unknown theme "${theme}" — valid themes: ${Object.keys(tokens).join(', ')}`)
@@ -152,6 +167,9 @@ export function compose({ theme, components = 'all', mobile = true, extra }: Com
   // as it did unlayered; what changes is only vs CONSUMER css, which is
   // unlayered and now always wins
   if (extra) comp += `\n${extra}`
+  // The console mode sits at the very end of the components layer, after
+  // extra: opt-in, and its rules still resolve normally against the theme.
+  if (withConsole) comp += consoleLayer
   // Mail tokens extend the tokens layer — same :root vocabulary rules, still
   // below every components rule and below any unlayered skin override.
   const tokenBlock = mailWanted.length > 0 ? `${tokensOf}\n${mailTokens}` : tokensOf
@@ -160,8 +178,10 @@ export function compose({ theme, components = 'all', mobile = true, extra }: Com
     // Mail touch rules ride the SAME sure.mobile layer, appended after the
     // shared block — the shared layer's bytes stay untouched (the
     // byte-identical-across-themes assertion slices them from the marker to
-    // EOF inside each theme string, which never carries mail output).
-    const mobileBlock = mailWanted.length > 0 ? `${mobileLayer}${mailMobile}` : mobileLayer
+    // EOF inside each theme string, which never carries mail or console
+    // output). The console's pane collapse follows in the same way.
+    let mobileBlock = mailWanted.length > 0 ? `${mobileLayer}${mailMobile}` : mobileLayer
+    if (withConsole) mobileBlock += consoleMobile
     out += `\n\n${wrap('sure.mobile', mobileBlock)}`
   }
   return out + '\n'

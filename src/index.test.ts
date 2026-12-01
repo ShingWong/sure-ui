@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { VERSION, nord, forest, dracula, dark, themes, compose, stripLayers, COMPONENTS, MAIL_COMPONENTS, SHARED_OPT_IN, showNotification, clearNotifications } from './index.js'
+import { VERSION, nord, forest, dracula, dark, themes, compose, stripLayers, COMPONENTS, MAIL_COMPONENTS, SHARED_OPT_IN, showNotification, clearNotifications, consoleLayer, consoleMobile, PHOSPHOR } from './index.js'
 
 describe('sure-ui', () => {
   it('exports VERSION matching package.json', () => {
@@ -760,4 +760,119 @@ describe('menu badge: a queue you can see without a blink', () => {
       expect(block).not.toMatch(/animation|@keyframes/)
     })
   }
+})
+
+/**
+ * The CRT console is an OPT-IN mode, not a generated family: it must never
+ * ride along in the default `compose(all)` output (the frozen 0.1.9 fixture
+ * pins that), and its phosphor foregrounds are measured, not promised. The
+ * three palettes clear AAA (>= 7:1) for normal text.
+ */
+describe('crt console: opt-in layer', () => {
+  const luminance = (hex: string): number => {
+    const parts = hex.match(/[0-9a-f]{2}/gi) ?? []
+    if (parts.length < 3) throw new Error(`not a hex colour: ${hex}`)
+    const [r = 0, g = 0, b = 0] = parts.slice(0, 3).map((p) => {
+      const v = parseInt(p, 16) / 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: string, b: string): number => {
+    const [top = 0, bottom = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (top + 0.05) / (bottom + 0.05)
+  }
+
+  it('is absent from every default theme and from compose() without the flag', () => {
+    for (const [name, css] of Object.entries(themes)) {
+      expect(css, `${name} ships the console by default`).not.toContain('.sure-console')
+    }
+    expect(compose({ theme: 'nord' })).not.toContain('.sure-console')
+    expect(compose({ theme: 'nord', console: false })).not.toContain('.sure-console')
+  })
+
+  it('compose({ console: true }) emits the whole layer inside sure.components', () => {
+    const css = compose({ theme: 'nord', console: true })
+    for (const selector of [
+      '.sure-console {',
+      '.sure-console__toolbar',
+      '.sure-console__viewport',
+      '.sure-console__transcript',
+      '.sure-pane-grid',
+      '.sure-pane[data-active="true"]',
+      '[data-phosphor="amber"]',
+      '[data-phosphor="green"]',
+      '[data-phosphor="white"]',
+      '[data-phosphor="theme"]',
+      '[data-scanlines="true"]',
+    ]) {
+      expect(css, `console true is missing ${selector}`).toContain(selector)
+    }
+    expect(css).toContain('--console-bg: #120c00;')
+    expect(css).toContain('--console-fg: #ffb000;')
+    expect(css).toContain('--console-bg: #041206;')
+    expect(css).toContain('--console-fg: #33ff66;')
+    expect(css).toContain('--console-bg: #0d0f14;')
+    expect(css).toContain('--console-fg: #e8ecf2;')
+    expect(css).toContain('repeating-linear-gradient')
+    expect(css).toContain('@media print')
+
+    const open = css.indexOf('@layer sure.components {')
+    const layer = css.indexOf('.sure-console')
+    const mobile = css.indexOf('@layer sure.mobile {')
+    expect(layer).toBeGreaterThan(open)
+    expect(layer).toBeLessThan(mobile)
+  })
+
+  it('declares the default theme mode and every phosphor palette verbatim', () => {
+    expect(consoleLayer).toContain('.sure-console,\n.sure-pane {')
+    expect(consoleLayer).toContain('--console-bg: var(--bg);')
+    expect(consoleLayer).toContain('--console-fg: var(--text);')
+    expect(consoleLayer).toContain('--console-border: var(--border);')
+    expect(consoleLayer).toContain('--console-accent: var(--accent);')
+    expect(consoleLayer).toContain('--console-glow: none;')
+    expect(consoleLayer).toContain('--console-font: var(--font-mono);')
+    expect(consoleLayer).toContain('[data-phosphor="theme"]')
+
+    for (const [mode, palette] of Object.entries(PHOSPHOR)) {
+      expect(consoleLayer, `${mode} bg`).toContain(`--console-bg: ${palette.bg};`)
+      expect(consoleLayer, `${mode} fg`).toContain(`--console-fg: ${palette.fg};`)
+      expect(consoleLayer, `${mode} border`).toContain(`--console-border: ${palette.border};`)
+      expect(consoleLayer, `${mode} glow`).toContain(`--console-glow: ${palette.glow};`)
+    }
+  })
+
+  it('measures every phosphor pair at AAA (>= 7:1) with the documented ratio', () => {
+    for (const [mode, palette] of Object.entries(PHOSPHOR)) {
+      const ratio = contrast(palette.fg, palette.bg)
+      expect(ratio, `${mode} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(7)
+      // The measured value is contract (amber is 10.63, green 14.29, white
+      // 16.17) — assert to 2dp, not against a rounded 16.2.
+      expect(ratio, `${mode} drifted from its measured ratio`).toBeCloseTo(palette.contrast, 2)
+    }
+  })
+
+  it('pane collapse rides the mobile layer only when both flags are on', () => {
+    const marker = 'CRT console panes: one column on phones'
+    const withMobile = compose({ theme: 'nord', console: true })
+    const withoutMobile = compose({ theme: 'nord', console: true, mobile: false })
+
+    expect(withMobile).toContain(marker)
+    expect(withMobile).toContain('@media (max-width: 640px)')
+    expect(withoutMobile).not.toContain(marker)
+    expect(withoutMobile).not.toContain('.sure-pane-grid[data-layout]')
+    // the console itself is still present with mobile:false
+    expect(withoutMobile).toContain('.sure-console {')
+  })
+
+  it('adds no !important rule', () => {
+    expect(consoleLayer).not.toContain('!important')
+    expect(consoleMobile).not.toContain('!important')
+  })
+
+  it('consoleMobile is colour-free', () => {
+    expect(consoleMobile).not.toContain('#')
+    expect(consoleMobile).not.toContain('rgb(')
+    expect(consoleMobile).not.toContain('hsl(')
+  })
 })

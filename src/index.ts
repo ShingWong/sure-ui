@@ -30,7 +30,10 @@ export const SURE_TYPOGRAPHY = {
 
 export type TypographyKind = keyof typeof SURE_TYPOGRAPHY
 
-export { nord, forest, dracula, dark, themes, positronic, mobileLayer } from './styles/index.js'
+export {
+  nord, forest, dracula, dark, themes, positronic,
+  mobileLayer, consoleLayer, consoleMobile, PHOSPHOR,
+} from './styles/index.js'
 export type { ThemeName } from './styles/index.js'
 export { compose, stripLayers, LAYER_DECL, COMPONENTS, MAIL_COMPONENTS, SHARED_OPT_IN } from './compose.js'
 export type { ComponentName, ComposeOptions } from './compose.js'

@@ -107,6 +107,47 @@ const paint = () => {
 scheme.addEventListener('change', () => mode === AUTO && paint())
 ```
 
+### CRT console (opt-in, 0.3.9)
+
+A terminal-style layer for consoles, panes and transcripts. It is **opt-in**
+and never part of the default theme strings, so adding it changes no existing
+output and leaves the frozen 0.1.9 fixture byte-identical:
+
+```ts
+import { compose } from '@shing.wong/sure-ui/compose'
+
+const css = compose({ theme: 'nord', console: true })
+// inside sure.components; with mobile:true (default) the pane collapse
+// follows inside sure.mobile, after the shared mobile block
+```
+
+| Class / attribute | Purpose |
+|---|---|
+| `.sure-console` | Container: phosphor background, ink, border and mono font |
+| `.sure-console__toolbar` | Flex row (`space-between`) with a status slot and icon actions |
+| `.sure-console__status`, `__actions`, `__action` | Status text and monochrome `currentColor` icon buttons (focus-visible ring) |
+| `.sure-console__viewport` | xterm mount or `<textarea>`; glow, `resize: vertical`, min-height, accent border on `:focus-within` |
+| `.sure-console__transcript` | Read-only `<pre>`: `pre-wrap`, scrollable with a max height, `tab-size`; may hold `.sure-markdown` |
+| `.sure-pane-grid` | CSS Grid; `[data-layout="1x1"]`, `"2x1"` (default), `"2x2"` |
+| `.sure-pane` | Grid cell; `[data-active="true"]` and `:focus-within` use the accent |
+| `[data-phosphor]` | `theme` (default), `amber`, `green`, `white` |
+| `[data-scanlines="true"]` | Subtle overlay via `::after`; pointer-events none, disabled for reduced motion and print |
+
+Phosphor palettes are measured in `index.test.ts`; all clear WCAG AAA
+(≥ 7:1) for normal text:
+
+| Mode | Foreground / background | Contrast |
+|---|---|---:|
+| `amber` | `#ffb000` on `#120c00` | 10.63:1 |
+| `green` | `#33ff66` on `#041206` | 14.29:1 |
+| `white` | `#e8ecf2` on `#0d0f14` | 16.17:1 |
+| `theme` | `var(--text)` on `var(--bg)` | theme contract |
+
+Print output is light by design (white background, black ink, no glow or
+scanlines, light borders). `prefers-reduced-motion: reduce` removes scanlines
+without changing layout or interaction. On screens ≤ 640px the pane grid
+collapses to one column, but only when both `console` and `mobile` are on.
+
 ### Contrast is measured, not promised
 
 `index.test.ts` asserts, for **every** theme: body text, muted text and
