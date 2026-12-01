@@ -1,6 +1,6 @@
 {
   "name": "@shing.wong/sure-ui",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "UI component library for sure-factor generated interfaces — forms, data tables, modals, and CRUD layouts with accessibility and theme support.",
   "license": "MIT",
   "engines": {
@@ -43,6 +43,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit",
+    "verify": "npm run build && npm test && npm run security:check",
     "prepublishOnly": "npm run security:check && npm run build",
     "prepare": "npm run build",
     "security:check": "node scripts/security-check.mjs"

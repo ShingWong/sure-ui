@@ -131,6 +131,13 @@ class name and the state hook are both contract when listed.
 - `settings` (opt-in): `sure-settings`, `__nav`, `__tab`, `__body`, `__panel`,
   `__list`, `__actions`, `__status`, `__result`; state `.active`; attribute
   `aria-selected="true"`.
+- `console` (opt-in mode, 0.3.9): `sure-console`, `__toolbar`, `__status`,
+  `__actions`, `__action`, `__viewport`, `__transcript`; `sure-pane-grid`
+  layouts `[data-layout="1x1"|"2x1"|"2x2"]`; `sure-pane` with
+  `[data-active="true"]`; attributes `[data-phosphor]` (`theme`, `amber`,
+  `green`, `white`) and `[data-scanlines="true"]`. Emitted only by
+  `compose({ console: true })`; the default output and the frozen 0.1.9
+  fixture are unchanged (`src/index.test.ts`, "crt console" suite).
 - Theme switcher (emitted by `mountThemeSwitcher`): `sure-theme-switcher`,
   `sure-theme-switcher__label`, `sure-theme-switcher__select`.
 
@@ -198,7 +205,7 @@ Versioning rules are invariant `SURE-UI-011`.
 | `SURE-UI-006` | Contrast is measured, not promised: gated text pairs are ≥ 4.5:1, gated non-text/borders ≥ 3:1, vision-theme text gates ≥ 7:1, translucent tints are composited before measurement, and any exception is listed in the register with its measured ratio. | safety | vitest (CI) + manual browser QA | `src/index.test.ts` (contrast suites), `experiments/browser-qa/runs/0.2.0b-unification/report.md`, register §5.1 | tested |
 | `SURE-UI-007` | Shipped component CSS uses tokens/aliases for semantic colour, not literal palette values; themes may override only tokens. | compatibility | partial vitest + review | token-only tests for regions/footer/document/figure/mail; violations in §5.2 | specified |
 | `SURE-UI-008` | The core CSS path has zero runtime/peer dependencies and no framework, DOM, network, or Node-builtin import; static component appearance requires no JavaScript. Optional helpers may use the DOM but must not be imported by the CSS path. | safety | review + package.json | `package.json` (no `dependencies`/`peerDependencies`), `src/compose.ts` imports, `dist/` | specified |
-| `SURE-UI-009` | All narrow-screen and touch rules live in `@layer sure.mobile` (shared `mobileLayer` plus opt-in `mailMobile`); the shared block is byte-identical in all seven themes, contains no `!important` and no colour declarations, and `mobile:false` removes it. | compatibility | vitest + CI | `src/index.test.ts` (mobile identity), `src/mail.test.ts` (mail mobile), `src/styles/mobile.ts`, `src/styles/mail-mobile.ts` | hardened |
+| `SURE-UI-009` | All narrow-screen and touch rules live in `@layer sure.mobile` (shared `mobileLayer` plus opt-in `mailMobile`/`consoleMobile`); the shared block is byte-identical in all seven themes, contains no `!important` and no colour declarations, and `mobile:false` removes it. | compatibility | vitest + CI | `src/index.test.ts` (mobile identity, console opt-in), `src/mail.test.ts` (mail mobile), `src/styles/mobile.ts`, `src/styles/mail-mobile.ts`, `src/styles/console.ts` | hardened |
 | `SURE-UI-010` | Published output contains no class names specific to an external consumer, organization, product domain, or data domain; library-owned brand helpers (`pp-*`) are allowed only as documented public classes. Opt-in mail families are generic and must not name a mail client or a consumer DOM. | compatibility | review + release checklist | `package.json` `files` (dist/fonts only), source scan; no automated denylist | specified |
 | `SURE-UI-011` | Removing or renaming a public class, family, export, or theme is breaking: it needs the version rule for the current major line, a deprecation notice for at least one minor release (≥ 30 days), a migration note, and a test that the old name still works until removal. | compatibility | release process + review | `package.json` 0.3.8, `VERSION` test; no deprecation checker | specified |
 | `SURE-UI-012` | Every helper that writes untrusted text into the DOM uses `textContent`, safe attributes, or an escaping function; it never assigns untrusted text to HTML sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) or a `javascript:`/`data:` URL. | security | review + (missing) test | `src/notifications.ts`, `src/theme-switcher.ts`; no test; gaps in §5.2 | specified |
@@ -418,3 +425,4 @@ The browser harness is not wired into CI; its last register is 2026-10-10.
 | Date | Change | Version |
 |---|---|---|
 | 2026-11-30 | Initial watertight invariant spec: compose/layers, opt-in families, public classes, a11y/contrast registers, tokens, dependency/mobile/versioning/escaping rules, gaps and OPEN items. | 0.3.8 |
+| 2026-12-01 | Add the opt-in CRT console mode: `compose({ console: true })`, `consoleLayer`/`consoleMobile`/`PHOSPHOR`, AAA phosphor contrast gates, pane grids, scanlines and light print. Default output stays fixture-identical. | 0.3.9 |
