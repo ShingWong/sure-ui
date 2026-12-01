@@ -575,7 +575,7 @@ const ALLOW = [
   {
     file: 'README.md',
     label: 'Hardcoded password',
-    match: "password: 'StrongPass1!'",
+    match: 'password: <placeholder>',
     reason: 'Documented placeholder in a usage snippet',
   },
 ]
