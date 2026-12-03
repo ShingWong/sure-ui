@@ -285,10 +285,43 @@ export const consoleLayer = `
 }
 `
 
-// Narrow-screen pane collapse only — no colour, no tokens. Appended to the
+// Responsive console chrome only — no colour, no tokens. Appended to the
 // sure.mobile layer after the shared mobileLayer when console and mobile are
 // both enabled; the shared block's bytes never change.
+//
+// Two separate breakpoints, deliberately not merged:
+//   960px  dense toolbars and action strips wrap instead of forcing the
+//          layout viewport wider than the screen. A console toolbar with a
+//          brand, status and icon strip has an intrinsic width near 920px,
+//          so 640px alone leaves 641–920px overflowing.
+//   640px  the pane grid collapses to one column (phone layout).
 export const consoleMobile = `
+
+/* ── CRT console toolbar: wrap on compact viewports ────────────────── */
+@media (max-width: 960px) {
+  .sure-console {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sure-console__toolbar {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .sure-console__actions {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .sure-console__actions .sure-menu {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
 
 /* ── CRT console panes: one column on phones ────────────────────────── */
 @media (max-width: 640px) {
@@ -301,5 +334,14 @@ export const consoleMobile = `
   .sure-pane-grid > .sure-pane {
     width: 100%;
   }
+
+  /* Dialog bounds for console consumers. This stays in the opt-in console
+     block, not the shared mobileLayer: the shared block is byte-frozen
+     across themes (the 0.1.9 lineage proof), while console output is
+     opt-in and may evolve. A consumer's unlayered dialog rule still wins
+     (sure-agent-term relies on that for .sure-settings). */
+  .sure-dialog-overlay { overflow: auto; }
+  .sure-dialog { max-height: calc(100dvh - 1rem); }
+  .sure-dialog__body { min-height: 0; }
 }
 `
