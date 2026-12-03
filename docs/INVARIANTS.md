@@ -1,7 +1,7 @@
 # sure-ui — invariant spec
 
-> Status: specified (baseline 0.3.8; 2 hardened, 4 tested, 7 specified — see §5)
-> Owner: sure-ui owner agent · Version: 0.3.8 · License: MIT
+> Status: specified (baseline 0.3.10; 2 hardened, 4 tested, 7 specified — see §5)
+> Owner: sure-ui owner agent · Version: 0.3.10 · License: MIT
 > Depends on: no runtime packages; its own generated theme data (`src/generated/themes.ts`)
 > Consumers: sure-mail, sure-factor, management console, plugin UI (future)
 > Brain: `sure-ui` (`positronic_* --dir <project>`). On 2026-11-30
@@ -361,7 +361,7 @@ or a missing accessibility affordance is a defect, not a degraded mode.
 
 ## 9. Compatibility and migration
 
-- **Current line:** `0.3.8`. Package exports `.`, `./compose`, `./themes`.
+- **Current line:** `0.3.10`. Package exports `.`, `./compose`, `./themes`.
   `sideEffects: false`; `files` ships `dist` and `fonts` only (tests excluded).
 - **Semver policy (proposed, `SURE-UI-011`):** while `0.x`, a breaking removal
   bumps the minor (`0.y`) and requires the deprecation window; from `1.0`,

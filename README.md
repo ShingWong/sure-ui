@@ -145,8 +145,12 @@ Phosphor palettes are measured in `index.test.ts`; all clear WCAG AAA
 
 Print output is light by design (white background, black ink, no glow or
 scanlines, light borders). `prefers-reduced-motion: reduce` removes scanlines
-without changing layout or interaction. On screens ≤ 640px the pane grid
-collapses to one column, but only when both `console` and `mobile` are on.
+without changing layout or interaction. On screens ≤ 960px the toolbar and
+action strip wrap (`.sure-console__actions` becomes a full-width wrapping row
+and `.sure-menu` wraps with it) so a dense icon strip cannot force the layout
+viewport wider than the screen; dialogs also gain a dynamic-viewport height
+cap. On screens ≤ 640px the pane grid collapses to one column. Both blocks
+ship only when both `console` and `mobile` are on.
 
 ### Contrast is measured, not promised
 

@@ -431,6 +431,21 @@ describe('themes: mobile and touch layer', () => {
     expect(layer).toContain('.message .msg-actions { display: flex; }')
     expect(layer).toContain('.sure-session-item .sure-session-actions { display: flex; }')
   })
+
+  it('bounds console dialogs to the dynamic viewport on phones', () => {
+    // Console-only dialog containment: the overlay may scroll, the dialog
+    // never grows past the visible height, and the body can shrink inside
+    // flex. This lives in consoleMobile, not the byte-frozen shared
+    // mobileLayer, and a consumer's unlayered rule still wins.
+    expect(consoleMobile).toContain('.sure-dialog-overlay { overflow: auto; }')
+    expect(consoleMobile).toContain('.sure-dialog { max-height: calc(100dvh - 1rem); }')
+    expect(consoleMobile).toContain('.sure-dialog__body { min-height: 0; }')
+
+    const block = consoleMobile.indexOf('@media (max-width: 640px)')
+    const dialog = consoleMobile.indexOf('.sure-dialog-overlay { overflow: auto; }')
+    expect(block).toBeGreaterThan(-1)
+    expect(dialog).toBeGreaterThan(block)
+  })
 })
 
 /**
@@ -863,6 +878,36 @@ describe('crt console: opt-in layer', () => {
     expect(withoutMobile).not.toContain('.sure-pane-grid[data-layout]')
     // the console itself is still present with mobile:false
     expect(withoutMobile).toContain('.sure-console {')
+  })
+
+  it('wraps the toolbar on compact viewports, separate from the 640px pane block', () => {
+    const css = compose({ theme: 'nord', console: true })
+    const mobile = css.indexOf('@layer sure.mobile {')
+    const compactMarker = '/* ── CRT console toolbar: wrap on compact viewports'
+    const panesMarker = '/* ── CRT console panes: one column on phones'
+    const compact = css.indexOf(compactMarker)
+    const panes = css.indexOf(panesMarker)
+
+    // Both blocks live inside sure.mobile and stay separate: 960px wraps
+    // chrome, 640px collapses panes. Merging them would leave 641–920px
+    // overflowing and would also collapse panes on tablets.
+    expect(compact).toBeGreaterThan(mobile)
+    expect(panes).toBeGreaterThan(compact)
+    expect(css.slice(compact, panes)).toContain('@media (max-width: 960px)')
+
+    const block = css.slice(compact, panes)
+    for (const selector of [
+      '.sure-console {',
+      '.sure-console__toolbar {',
+      '.sure-console__actions {',
+      '.sure-console__actions .sure-menu {',
+    ]) {
+      expect(block, `compact block is missing ${selector}`).toContain(selector)
+    }
+    expect(block).toContain('flex: 1 1 100%;')
+    expect(block).toContain('min-width: 0;')
+    expect(block).toContain('flex-wrap: wrap;')
+    expect(block).not.toContain('.sure-pane-grid')
   })
 
   it('adds no !important rule', () => {
