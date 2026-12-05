@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Shared component blocks (0.2.0b): byte-identical run structure and bytes
 // across every theme that carried them (assert-proven by
 // scripts/split-themes.mjs; the global collapse assert additionally proves
@@ -720,4 +721,41 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
   .sure-settings__actions { display:flex; flex-wrap:wrap; gap:0.5rem; }
   .sure-settings__status { font-size:0.85rem; color:var(--muted); }
   .sure-settings__result { white-space:pre-wrap; word-break:break-word; margin:0; font-size:0.85rem; }`],
+  'tabs': [`
+  /* ── Tabs ── */
+  .sure-tabs { display:flex; flex-direction:column; min-height:0; flex:1; }
+  .sure-tabs__bar { display:flex; align-items:stretch; gap:0.25rem; border-bottom:1px solid var(--border); background:var(--surface); min-width:0; }
+  .sure-tabs__strip { display:flex; align-items:stretch; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:thin; scroll-snap-type:x proximity; }
+  .sure-tab {
+    display:inline-flex; align-items:center; gap:0.35rem; flex:0 0 auto;
+    max-width:14rem; min-width:5.5rem; padding:0.4rem 0.6rem;
+    border:0; border-bottom:2px solid transparent; background:transparent;
+    color:var(--muted); cursor:pointer; scroll-snap-align:start;
+  }
+  .sure-tab:hover { background:var(--highlight); color:var(--text); }
+  .sure-tab[aria-selected="true"] { color:var(--text); border-bottom-color:var(--accent); background:var(--bg); }
+  .sure-tab:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .sure-tab__title { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:start; }
+  .sure-tab__dirty { display:inline-block; width:0.45rem; height:0.45rem; border-radius:999px; background:var(--accent); flex-shrink:0; }
+  .sure-tab__dirty[hidden] { display:none; }
+  .sure-tab__badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:1.1rem; height:1.1rem; padding:0 0.35rem;
+    border-radius:999px; background:var(--accent); color:var(--on-accent);
+    font-size:0.6875rem; font-weight:600; line-height:1;
+    font-variant-numeric:tabular-nums; flex-shrink:0;
+  }
+  .sure-tab__close { border:0; background:transparent; color:inherit; border-radius:3px; padding:0.1rem 0.25rem; opacity:0.7; cursor:pointer; flex-shrink:0; }
+  .sure-tab__close:hover { opacity:1; }
+  .sure-tab[data-pinned="true"] .sure-tab__close,
+  .sure-tab[data-closable="false"] .sure-tab__close { display:none; }
+  .sure-tabs__actions { flex:0 0 auto; display:inline-flex; align-items:center; gap:0.25rem; padding-inline-end:0.25rem; }
+  .sure-tabs__add,
+  .sure-tabs__overflow { border:0; background:transparent; color:var(--muted); cursor:pointer; padding:0.25rem 0.4rem; border-radius:3px; }
+  .sure-tabs__add:hover,
+  .sure-tabs__overflow:hover { background:var(--highlight); color:var(--text); }
+  .sure-tabs__panels { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; position:relative; }
+  .sure-tabs__panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .sure-tabs__panel[hidden] { display:none; }
+  .sure-tabs__sheet { max-height:calc(100dvh - 2rem); overflow:auto; }`],
 }

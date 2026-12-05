@@ -1,7 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
 # sure-ui — invariant spec
 
-> Status: specified (baseline 0.3.10; 2 hardened, 4 tested, 7 specified — see §5)
-> Owner: sure-ui owner agent · Version: 0.3.10 · License: MIT
+> Status: specified (baseline 0.4.0; 2 hardened, 4 tested, 7 specified — see §5)
+> Owner: sure-ui owner agent · Version: 0.4.0 · License: MIT
 > Depends on: no runtime packages; its own generated theme data (`src/generated/themes.ts`)
 > Consumers: sure-mail, sure-factor, management console, plugin UI (future)
 > Brain: `sure-ui` (`positronic_* --dir <project>`). On 2026-11-30
@@ -50,6 +51,8 @@ default bundle.
 | `src/components/shared.ts`, `src/components/mail.ts` | this part | Family CSS. Mail families are opt-in. |
 | `src/styles/mobile.ts` | this part | Shared mobile block. Byte-frozen by the seven-theme identity test; edits require a versioned migration. |
 | `src/styles/mail-mobile.ts`, `src/styles/mail-tokens.ts` | this part | Appended only when a mail family is selected. |
+| `src/tabs.ts` | this part | Headless tab store and `tablistKeyAction`; zero DOM, zero runtime deps. |
+| `src/styles/tabs-mobile.ts`, `src/styles/tabs-console.ts` | this part | Tabs touch rules and console phosphor overrides; opt-in with the family. |
 | `src/compose.ts` (`LAYER_DECL`, `stripLayers`, family selection) | this part | Public layer order and stripping contract. |
 | `src/__fixtures__/themes-0.1.9.json` | this part | Frozen evidence, not a source of truth. Never regenerate casually. |
 | `package.json` (`version`, `exports`, `files`, `sideEffects`) | this part | Release gate. `VERSION` is derived from `version`. |
@@ -66,7 +69,7 @@ consumer-specific class names, and any runtime dependency in the core CSS path.
 
 | Contract | Version | Shape | Consumers |
 |---|---|---|---|
-| `compose()` | 0.3.8 | `({ theme: string; components?: readonly ComponentName[] \| 'all'; mobile?: boolean; extra?: string }) => string` | All build-time consumers |
+| `compose()` | 0.4.0 | `({ theme: string; components?: readonly ComponentName[] \| 'all'; mobile?: boolean; console?: boolean; tabs?: boolean; extra?: string }) => string` | All build-time consumers |
 | `stripLayers()` | 0.3.8 | `(css: string) => string`; returns non-layer input unchanged, throws on malformed layer scaffolding | Tests, migration tooling |
 | `LAYER_DECL` | 0.3.8 | `'@layer sure.tokens, sure.components, sure.mobile;'` | Build tooling |
 | `COMPONENTS`, `MAIL_COMPONENTS`, `SHARED_OPT_IN` | 0.3.8 | Readonly name tuples | sure-factor registry, tests |
@@ -76,7 +79,8 @@ consumer-specific class names, and any runtime dependency in the core CSS path.
 | `SURE_TYPOGRAPHY`, `TypographyStyle`, `TypographyKind` | 0.3.8 | Five print styles with pt metrics | sure-document |
 | `showNotification()`, `clearNotifications()` | 0.3.8 | Four modes; `message` is untrusted text | Generated apps |
 | `mountThemeSwitcher()`, `applyTheme()` | 0.3.8 | Optional DOM control; native `<select>` | Apps that offer runtime theme choice |
-| Package exports | 0.3.8 | `.`, `./compose`, `./themes` | npm consumers |
+| `createTabStore()`, `tablistKeyAction()`, `TabStore`, `TabPersistence` | 0.4.0 | Headless tab ordering/veto/persistence and the ARIA key helper; zero DOM and zero runtime deps | Consumers that need shared tab state |
+| Package exports | 0.4.0 | `.`, `./compose`, `./themes`, `./tabs` | npm consumers |
 | CSS class contract | 0.3.8 | See §4.1 | Generated markup, skins |
 
 ### 4.1 Public class contract
@@ -131,6 +135,12 @@ class name and the state hook are both contract when listed.
 - `settings` (opt-in): `sure-settings`, `__nav`, `__tab`, `__body`, `__panel`,
   `__list`, `__actions`, `__status`, `__result`; state `.active`; attribute
   `aria-selected="true"`.
+- `tabs` (opt-in, 0.4.0): `sure-tabs`, `__bar`, `__strip`, `__actions`, `__add`,
+  `__overflow`, `__panels`, `__panel`, `__sheet`; `sure-tab`, `__title`,
+  `__dirty`, `__badge`, `__close`; state `[aria-selected="true"]`,
+  `[data-pinned="true"]`, `[data-closable="false"]`, `[hidden]`. Emitted by
+  `compose({ tabs: true })` or `components: ['tabs']`; the console overrides
+  ship only when `console: true` and `tabs: true`.
 - `console` (opt-in mode, 0.3.9): `sure-console`, `__toolbar`, `__status`,
   `__actions`, `__action`, `__viewport`, `__transcript`; `sure-pane-grid`
   layouts `[data-layout="1x1"|"2x1"|"2x2"]`; `sure-pane` with
@@ -199,15 +209,15 @@ Versioning rules are invariant `SURE-UI-011`.
 |---|---|---|---|---|---|
 | `SURE-UI-001` | `compose()` is a pure function of its arguments and returns the same CSS for the same inputs; it throws before emitting any CSS on an unknown theme or component. | compatibility | vitest + CI | `src/index.test.ts` (compose suite), `src/compose.ts`, `.github/workflows/ci.yml` | tested |
 | `SURE-UI-002` | Every non-empty output starts with `@layer sure.tokens, sure.components, sure.mobile;` and emits those three blocks in that order; `stripLayers` removes the declaration, wrapper braces/newlines, and inter-block separator newlines, preserves inner bytes, returns non-layer input unchanged, and throws on malformed layer input; `mobile:false` omits only the mobile block. | compatibility | vitest + CI | `src/index.test.ts` (layers, mobile, extra), `src/compose.ts`, `src/mail.test.ts` | tested |
-| `SURE-UI-003` | The default `components: 'all'` path never emits any `mail-*` rule, `--mail-*` token, mail touch rule, or `.sure-settings*` class; opt-in families appear only when explicitly named. Selecting one mail family emits that family's component rules plus the whole shared `--mail-*` vocabulary and `mailMobile` touch block, but not the other five families' component rules. | compatibility | vitest + CI | `src/mail.test.ts`, `src/settings.test.ts`, `src/index.test.ts` (COMPONENTS drift), frozen fixture | hardened |
+| `SURE-UI-003` | The default `components: 'all'` path never emits any `mail-*` rule, `--mail-*` token, mail touch rule, `.sure-settings*` class, or `.sure-tabs*` class; opt-in families appear only when explicitly named. Selecting one mail family emits that family's component rules plus the whole shared `--mail-*` vocabulary and `mailMobile` touch block, but not the other five families' component rules. | compatibility | vitest + CI | `src/mail.test.ts`, `src/settings.test.ts`, `src/tabs-compose.test.ts`, `src/index.test.ts` (COMPONENTS drift), frozen fixture | hardened |
 | `SURE-UI-004` | Public class names are a versioned contract: a listed class may not be renamed or removed except as a breaking change; unlisted selectors are incidental and may change at any time. | compatibility | partial vitest + review | class-contract tests in `src/mail.test.ts`, `src/settings.test.ts`, `src/document.test.ts`, `src/index.test.ts`; inventory §4.1 | specified |
 | `SURE-UI-005` | Accessibility is structural: every interactive element has a visible focus treatment; state is exposed through native/ARIA hooks plus a non-colour cue; motion honours `prefers-reduced-motion: reduce`; controls are keyboard operable; dynamic notifications are announced. | safety | partial vitest + browser QA + review | `src/mail.test.ts` (focus/aria), `src/index.test.ts` (aria-invalid), `experiments/browser-qa` interactions; gaps in §5.2 | specified |
 | `SURE-UI-006` | Contrast is measured, not promised: gated text pairs are ≥ 4.5:1, gated non-text/borders ≥ 3:1, vision-theme text gates ≥ 7:1, translucent tints are composited before measurement, and any exception is listed in the register with its measured ratio. | safety | vitest (CI) + manual browser QA | `src/index.test.ts` (contrast suites), `experiments/browser-qa/runs/0.2.0b-unification/report.md`, register §5.1 | tested |
 | `SURE-UI-007` | Shipped component CSS uses tokens/aliases for semantic colour, not literal palette values; themes may override only tokens. | compatibility | partial vitest + review | token-only tests for regions/footer/document/figure/mail; violations in §5.2 | specified |
 | `SURE-UI-008` | The core CSS path has zero runtime/peer dependencies and no framework, DOM, network, or Node-builtin import; static component appearance requires no JavaScript. Optional helpers may use the DOM but must not be imported by the CSS path. | safety | review + package.json | `package.json` (no `dependencies`/`peerDependencies`), `src/compose.ts` imports, `dist/` | specified |
-| `SURE-UI-009` | All narrow-screen and touch rules live in `@layer sure.mobile` (shared `mobileLayer` plus opt-in `mailMobile`/`consoleMobile`); the shared block is byte-identical in all seven themes, contains no `!important` and no colour declarations, and `mobile:false` removes it. | compatibility | vitest + CI | `src/index.test.ts` (mobile identity, console opt-in), `src/mail.test.ts` (mail mobile), `src/styles/mobile.ts`, `src/styles/mail-mobile.ts`, `src/styles/console.ts` | hardened |
+| `SURE-UI-009` | All narrow-screen and touch rules live in `@layer sure.mobile` (shared `mobileLayer` plus opt-in `mailMobile`/`tabsMobile`/`consoleMobile`); the shared block is byte-identical in all seven themes, contains no `!important` and no colour declarations, and `mobile:false` removes it. | compatibility | vitest + CI | `src/index.test.ts` (mobile identity, console opt-in), `src/mail.test.ts` (mail mobile), `src/tabs-compose.test.ts` (tabs mobile), `src/styles/mobile.ts`, `src/styles/mail-mobile.ts`, `src/styles/tabs-mobile.ts`, `src/styles/console.ts` | hardened |
 | `SURE-UI-010` | Published output contains no class names specific to an external consumer, organization, product domain, or data domain; library-owned brand helpers (`pp-*`) are allowed only as documented public classes. Opt-in mail families are generic and must not name a mail client or a consumer DOM. | compatibility | review + release checklist | `package.json` `files` (dist/fonts only), source scan; no automated denylist | specified |
-| `SURE-UI-011` | Removing or renaming a public class, family, export, or theme is breaking: it needs the version rule for the current major line, a deprecation notice for at least one minor release (≥ 30 days), a migration note, and a test that the old name still works until removal. | compatibility | release process + review | `package.json` 0.3.8, `VERSION` test; no deprecation checker | specified |
+| `SURE-UI-011` | Removing or renaming a public class, family, export, or theme is breaking: it needs the version rule for the current major line, a deprecation notice for at least one minor release (≥ 30 days), a migration note, and a test that the old name still works until removal. | compatibility | release process + review | `package.json` 0.4.0, `VERSION` test; no deprecation checker | specified |
 | `SURE-UI-012` | Every helper that writes untrusted text into the DOM uses `textContent`, safe attributes, or an escaping function; it never assigns untrusted text to HTML sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) or a `javascript:`/`data:` URL. | security | review + (missing) test | `src/notifications.ts`, `src/theme-switcher.ts`; no test; gaps in §5.2 | specified |
 | `SURE-UI-013` | Every `var(--token)` used by library-emitted output (excluding consumer `extra`) is declared in the same output and inside a selector; a theme may add tokens but may not reference an undeclared one. | compatibility | vitest + CI | `src/index.test.ts` (no undefined variable), `src/mail.test.ts` (mail tokens), `src/typography.test.ts` | tested |
 
@@ -361,7 +371,7 @@ or a missing accessibility affordance is a defect, not a degraded mode.
 
 ## 9. Compatibility and migration
 
-- **Current line:** `0.3.10`. Package exports `.`, `./compose`, `./themes`.
+- **Current line:** `0.4.0`. Package exports `.`, `./compose`, `./themes`, `./tabs`.
   `sideEffects: false`; `files` ships `dist` and `fonts` only (tests excluded).
 - **Semver policy (proposed, `SURE-UI-011`):** while `0.x`, a breaking removal
   bumps the minor (`0.y`) and requires the deprecation window; from `1.0`,
@@ -372,9 +382,10 @@ or a missing accessibility affordance is a defect, not a degraded mode.
   fixture. Consumers that pinned 0.1.x and copied `:root` blocks should expect
   their unlayered copies to win over the layered theme after upgrade; review
   duplicated tokens (management console note).
-- **Mail/settings:** opt-in and additive; default output is unchanged. Consumers
-  must declare the families in `compose()` and may override only `--mail-*`
-  tokens (unlayered) for a skin.
+- **Mail/settings/tabs:** opt-in and additive; default output is unchanged.
+  Consumers must declare the families in `compose()` and may override only
+  `--mail-*` tokens (unlayered) for a skin. Tabs also expose the zero-DOM
+  `createTabStore` controller from `./tabs`.
 - **Browser baseline:** the shipped CSS assumes cascade layers, `color-mix()`,
   flex/grid, and `@supports`; exact support matrix is not tested or published
   (`OPEN-SURE-UI-008`). There is no unlayered fallback.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # Handover — `sure-ui` invariant spec
 
 > From: sure-master hub · To: `sure-ui` owner
@@ -255,3 +256,19 @@ No commit, no push, no dependency install, no build output change.
   seven-theme absence, `COMPONENTS` drift, settings default).
 - Public class names and deprecation rules are explicit (§4.1, §9,
   `SURE-UI-004`, `SURE-UI-011`), with the gating gaps recorded as OPEN items.
+
+## 0.4.0 tabs addition (2026-12-05)
+
+Added the generic opt-in `tabs` family and the zero-DOM `./tabs` controller:
+
+- `compose({ theme, tabs: true })` (or `components: ['tabs']`) emits the
+  `.sure-tabs*` contract once, after the base/shared runs. The frozen 0.1.9
+  fixture and every default theme string are unchanged.
+- `tabsMobile` joins `@layer sure.mobile` after the shared block; `tabsConsole`
+  is emitted only for `console: true` + `tabs: true`.
+- `createTabStore()` owns pinned ordering, dedupe, MRU activation, close
+  vetoes, batch close, restore/serialize and optional persistence;
+  `tablistKeyAction()` covers the ARIA key map.
+- New gates: `src/tabs.test.ts` (19 tests) and
+  `src/tabs-compose.test.ts` (32 tests); full `npm run verify` and
+  `npm pack --dry-run` pass.

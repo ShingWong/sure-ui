@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Derived from package.json rather than hardcoded, so it cannot drift out of
 // sync on a version bump. A literal here previously broke the test suite on
 // every release until someone remembered to edit it by hand.
@@ -43,3 +44,5 @@ export type { NotificationMode, NotificationLevel, Notification } from './notifi
 
 export { mountThemeSwitcher, applyTheme } from './theme-switcher.js'
 export type { ThemeSwitcher, ThemeSwitcherOptions } from './theme-switcher.js'
+
+export * from './tabs.js'
