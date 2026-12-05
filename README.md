@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 # sure-ui
 
 **Runtime UI library for sure-factor generated interfaces.** Seven preset themes (Nord, Forest, Dracula, Dark, Positronic, vision-system, vision-atkinson) matching sure-factor's semantic class conventions, plus a notification system with four display modes. Drop in a theme, call `showNotification`, and go.
@@ -151,6 +152,61 @@ and `.sure-menu` wraps with it) so a dense icon strip cannot force the layout
 viewport wider than the screen; dialogs also gain a dynamic-viewport height
 cap. On screens ≤ 640px the pane grid collapses to one column. Both blocks
 ship only when both `console` and `mobile` are on.
+
+### Tabs (opt-in, 0.4.0)
+
+A generic tab strip and headless controller for document-style workspaces. It
+is opt-in and never part of the default theme strings, so the frozen 0.1.9
+fixture and every existing theme string stay byte-identical.
+
+```ts
+import { compose } from '@shing.wong/sure-ui/compose'
+
+const css = compose({ theme: 'nord', tabs: true })
+// or: compose({ theme: 'nord', components: ['tabs'] })
+```
+
+With `components: 'all'`, set `tabs: true`; with an explicit component list,
+including `'tabs'` is enough. The console phosphor overrides are emitted only
+when both `console: true` and `tabs: true`.
+
+| Class / attribute | Purpose |
+|---|---|
+| `.sure-tabs` | Flex column shell |
+| `.sure-tabs__bar` | Tab strip plus the fixed `+` / overflow actions |
+| `.sure-tabs__strip` | Scrollable `role="tablist"` row |
+| `.sure-tab` | `role="tab"` button; `[aria-selected="true"]` is active |
+| `.sure-tab__title`, `__dirty`, `__badge`, `__close` | Title ellipsis, dirty dot, count pill, close button |
+| `[data-pinned="true"]`, `[data-closable="false"]` | Hide the close button; pinned tabs are never closable |
+| `.sure-tabs__panels`, `.sure-tabs__panel` | `role="tabpanel"` host; inactive panels use `[hidden]` |
+| `.sure-tabs__sheet` | Mobile/overflow tab list (`max-height: calc(100dvh - 2rem)`) |
+
+The headless controller is shared by every consumer and touches no DOM:
+
+```ts
+import { createTabStore, tablistKeyAction } from '@shing.wong/sure-ui/tabs'
+
+const tabs = createTabStore<{ draftId: string }>({
+  maxTabs: 16,
+  persistence: {
+    load: () => null,
+    save: (state) => localStorage.setItem('tabs', JSON.stringify(state)),
+  },
+  canClose: (tab) => (tab.dirty ? confirm('Discard changes?') : true),
+})
+
+tabs.open({ kind: 'document', title: 'Read me', dedupeKey: 'doc:readme' })
+tabs.snapshot() // { tabs, activeId, hasDirty, totalBadgeCount }
+```
+
+`TabPersistence`, `shouldPersist`, `serializeMeta`, and the optional `dirty`
+field let a consumer omit unsaved drafts or rehydrate them. `tablistKeyAction`
+maps `ArrowLeft`/`ArrowRight`/`Home`/`End`/`Delete` for an ARIA tablist; the
+consumer owns focus and `beforeunload`.
+
+On touch and narrow screens the opt-in `tabsMobile` block joins
+`@layer sure.mobile` after the shared block; the shared `mobileLayer` bytes do
+not change.
 
 ### Contrast is measured, not promised
 

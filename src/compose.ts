@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // compose() — compile-time theme assembly: tokens + selected component
 // runs + the shared mobile layer. Pure strings in, string out; consumers
 // run it in their build and ship one static CSS file. Output is emitted in
@@ -20,6 +21,8 @@ import { mobileLayer } from './styles/mobile.js'
 import { consoleLayer, consoleMobile } from './styles/console.js'
 import { mailMobile } from './styles/mail-mobile.js'
 import { mailTokens } from './styles/mail-tokens.js'
+import { tabsMobile } from './styles/tabs-mobile.js'
+import { tabsConsole } from './styles/tabs-console.js'
 import { tokens, runs } from './generated/themes.js'
 import { shared } from './components/shared.js'
 import { mail } from './components/mail.js'
@@ -80,10 +83,11 @@ export const MAIL_COMPONENTS = [
  * in components/shared.ts but never in the generated theme runs, so
  * compose(all) stays byte-identical to the frozen 0.1.9 fixture.
  */
-export const SHARED_OPT_IN = ['settings'] as const
+export const SHARED_OPT_IN = ['settings', 'tabs'] as const
 
 export const COMPONENTS = [
   'auth', 'buttons', 'composites', 'crud', 'dialog', 'document', 'figure', 'settings',
+  'tabs',
   'footer', 'form', 'markdown', 'menu', 'modal', 'page', 'regions', 'search',
   'sessions', 'sidepanel', 'status', 'table', 'toast',
   ...MAIL_COMPONENTS,
@@ -111,6 +115,14 @@ export interface ComposeOptions {
    */
   console?: boolean
   /**
+   * Append the opt-in tabs family (default false). The tabs CSS lands inside
+   * sure.components after the base/shared runs and before `extra`/console; the
+   * touch rules join sure.mobile after the shared block and mailMobile.
+   * `components: ['tabs']` is equivalent to `tabs: true` for the family, but
+   * the explicit flag is required to add it to the default 'all' output.
+   */
+  tabs?: boolean
+  /**
    * Extra CSS appended at the END of the components layer — inside the
    * layer, so specificity resolves normally against the block rules.
    * Callers use it for class names sure-ui does not own (generator template
@@ -121,7 +133,7 @@ export interface ComposeOptions {
   extra?: string
 }
 
-export function compose({ theme, components = 'all', mobile = true, console: withConsole = false, extra }: ComposeOptions): string {
+export function compose({ theme, components = 'all', mobile = true, console: withConsole = false, tabs: withTabs = false, extra }: ComposeOptions): string {
   const tokensOf = tokens[theme]
   if (tokensOf === undefined) {
     throw new Error(`unknown theme "${theme}" — valid themes: ${Object.keys(tokens).join(', ')}`)
@@ -138,6 +150,7 @@ export function compose({ theme, components = 'all', mobile = true, console: wit
   // Mail namespaces: selected explicitly, never implied by 'all' (see the
   // MAIL_COMPONENTS doc — the frozen fixture pins the default output).
   const mailWanted = want === null ? [] : MAIL_COMPONENTS.filter((f) => want!.has(f))
+  const wantTabs = withTabs || (want !== null && want.has('tabs'))
   let comp = ''
   const seen: Record<string, number> = {}
   for (const [fam, css] of runs[theme] ?? []) {
@@ -156,9 +169,13 @@ export function compose({ theme, components = 'all', mobile = true, console: wit
   // positronic), so the position is honest
   if (want !== null) {
     for (const [fam, slices] of Object.entries(shared)) {
+      if (fam === 'tabs') continue
       if (want.has(fam) && (seen[fam] ?? 0) === 0) comp += slices.join('')
     }
   }
+  // Tabs is a shared opt-in family: append it once after the base/shared runs,
+  // for both components:'all' + tabs:true and components:['tabs'].
+  if (wantTabs) comp += (shared['tabs'] ?? []).join('')
   // mail families sit at the end of the components layer (after base +
   // shared), so every same-specificity tie resolves above the generic blocks
   for (const fam of mailWanted) comp += (mail[fam] ?? []).join('')
@@ -170,6 +187,9 @@ export function compose({ theme, components = 'all', mobile = true, console: wit
   // The console mode sits at the very end of the components layer, after
   // extra: opt-in, and its rules still resolve normally against the theme.
   if (withConsole) comp += consoleLayer
+  // The console's tab phosphor overrides are opt-in together with tabs, so a
+  // console-only build never gains .sure-tabs rules.
+  if (withConsole && wantTabs) comp += tabsConsole
   // Mail tokens extend the tokens layer — same :root vocabulary rules, still
   // below every components rule and below any unlayered skin override.
   const tokenBlock = mailWanted.length > 0 ? `${tokensOf}\n${mailTokens}` : tokensOf
@@ -181,6 +201,7 @@ export function compose({ theme, components = 'all', mobile = true, console: wit
     // EOF inside each theme string, which never carries mail or console
     // output). The console's pane collapse follows in the same way.
     let mobileBlock = mailWanted.length > 0 ? `${mobileLayer}${mailMobile}` : mobileLayer
+    if (wantTabs) mobileBlock += tabsMobile
     if (withConsole) mobileBlock += consoleMobile
     out += `\n\n${wrap('sure.mobile', mobileBlock)}`
   }

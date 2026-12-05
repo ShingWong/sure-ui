@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: MIT
 part: sure-ui
 title: sure-ui invariant spec
-version: "0.3.8"
+version: "0.4.0"
 status: specified
 owner: sure-ui owner agent
 license: MIT
-updated: "2026-11-30"
+updated: "2026-12-05"
 brain:
   name: sure-ui
   project: "."
@@ -19,7 +20,7 @@ consumers:
 
 public_contracts:
   - name: compose
-    shape: "({ theme: string; components?: readonly ComponentName[] | 'all'; mobile?: boolean; extra?: string }) => string"
+    shape: "({ theme: string; components?: readonly ComponentName[] | 'all'; mobile?: boolean; console?: boolean; tabs?: boolean; extra?: string }) => string"
     version: "0.3.8"
   - name: stripLayers
     shape: "(css: string) => string"
@@ -34,7 +35,7 @@ public_contracts:
     shape: "readonly string[] (6 opt-in families)"
     version: "0.3.8"
   - name: SHARED_OPT_IN
-    shape: "readonly string[] (settings)"
+    shape: "readonly string[] (settings, tabs)"
     version: "0.3.8"
   - name: themes
     shape: "Record<ThemeName, string>; root re-exports nord/forest/dracula/dark/positronic; ./themes adds visionSystem/visionAtkinson by name"
@@ -60,6 +61,12 @@ public_contracts:
   - name: applyTheme
     shape: "(theme: ThemeName, defaultTheme?: ThemeName) => void"
     version: "0.3.8"
+  - name: createTabStore
+    shape: "(options?: TabStoreOptions<TMeta>) => TabStore<TMeta>"
+    version: "0.4.0"
+  - name: tablistKeyAction
+    shape: "(key: string, currentIndex: number, count: number) => { type: 'focus'; index: number } | { type: 'close' } | null"
+    version: "0.4.0"
 
 error_taxonomy:
   E_THEME: "unknown theme passed to compose(); throws before emitting CSS"
@@ -129,20 +136,22 @@ invariants:
     title: opt-in families never enter the default bundle
     statement: >
       The default components:'all' path never emits a mail-* rule, a --mail-* token, a
-      mail touch rule, or a .sure-settings* class. Mail and settings families appear only
-      when explicitly named in components. Selecting one mail family emits that family's
-      component rules plus the whole shared --mail-* token vocabulary and the whole
-      mailMobile touch block (both shared by design), but not the other five families'
-      component rules. Selecting settings does not emit mail and vice versa.
+      mail touch rule, a .sure-settings* class, or a .sure-tabs* class. Mail, settings
+      and tabs families appear only when explicitly named in components. Selecting one
+      mail family emits that family's component rules plus the whole shared --mail-*
+      token vocabulary and the whole mailMobile touch block (both shared by design), but
+      not the other five families' component rules. Selecting settings or tabs does not
+      emit mail and vice versa.
     type: compatibility
     enforcement:
       - "vitest: no theme ships .sure-mail-list, --mail- or mail touch rules by default"
-      - "vitest: default all output does not contain .sure-settings__tab"
+      - "vitest: default all output does not contain .sure-settings__tab or .sure-tabs"
       - "vitest: COMPONENTS equals generated families plus exactly the opt-in set"
       - "frozen fixture: compose(all) remains byte-identical"
     evidence:
       - src/mail.test.ts
       - src/settings.test.ts
+      - src/tabs-compose.test.ts
       - src/index.test.ts
       - src/__fixtures__/themes-0.1.9.json
     status: hardened
@@ -304,12 +313,15 @@ invariants:
       - "vitest: mobile layer follows body rules and contains 44px targets"
       - "vitest: touch reveals hover-only affordances"
       - "vitest: mail compose keeps the shared mobile bytes as a prefix"
+      - "vitest: tabsMobile appears only when tabs is selected and mobile is true"
       - "review: no !important in source"
     evidence:
       - src/index.test.ts
       - src/mail.test.ts
       - src/styles/mobile.ts
       - src/styles/mail-mobile.ts
+      - src/styles/tabs-mobile.ts
+      - src/tabs-compose.test.ts
     status: hardened
     failure: >
       A diff to the shared block fails the identity test and blocks release. A missing
@@ -595,6 +607,21 @@ public_classes:
       - sure-settings__actions
       - sure-settings__status
       - sure-settings__result
+    tabs:
+      - sure-tabs
+      - sure-tabs__bar
+      - sure-tabs__strip
+      - sure-tabs__actions
+      - sure-tabs__add
+      - sure-tabs__overflow
+      - sure-tabs__panels
+      - sure-tabs__panel
+      - sure-tabs__sheet
+      - sure-tab
+      - sure-tab__title
+      - sure-tab__dirty
+      - sure-tab__badge
+      - sure-tab__close
     theme-switcher:
       - sure-theme-switcher
       - sure-theme-switcher__label
