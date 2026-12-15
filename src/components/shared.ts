@@ -758,4 +758,44 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
   .sure-tabs__panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
   .sure-tabs__panel[hidden] { display:none; }
   .sure-tabs__sheet { max-height:calc(100dvh - 2rem); overflow:auto; }`],
+  'num': [`
+  /* ── Numeric alignment (accounting) ── */
+  .sure-num { font-variant-numeric: tabular-nums; text-align: right; }`],
+  'tree-table': [`
+  /* ── Tree table ──
+     Hierarchical ledger tables (chart of accounts, rollups). Tokens only;
+     a consumer sets --sure-tree-indent on a node for its depth. */
+  .sure-tree-table { --sure-tree-indent: 1rem; width: 100%; border-collapse: collapse; }
+  .sure-tree-table__header {
+    text-align: left; padding: 0.75rem 1rem;
+    background: var(--table-header); color: var(--table-header-ink);
+    font-weight: 600; font-size: 0.8rem; text-transform: uppercase;
+    border-bottom: 2px solid var(--border);
+  }
+  .sure-tree-table__row[hidden] { display: none; }
+  .sure-tree-table__cell { padding: 0.75rem 1rem; border-bottom: 1px solid var(--highlight); }
+  .sure-tree-table__row:hover .sure-tree-table__cell { background: var(--table-hover); }
+  .sure-tree-table__row.is-selected .sure-tree-table__cell,
+  .sure-tree-table__row[aria-selected="true"] .sure-tree-table__cell { background: var(--border); }
+  .sure-tree-table__row--group .sure-tree-table__label { font-weight: 600; }
+  .sure-tree-table__row--total .sure-tree-table__cell {
+    font-weight: 600; border-top: 1px solid var(--border);
+  }
+  .sure-tree-table__node {
+    display: flex; align-items: center; gap: 0.375rem;
+    padding-inline-start: var(--sure-tree-indent);
+  }
+  .sure-tree-table__toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.5rem; height: 1.5rem; padding: 0; flex-shrink: 0;
+    border: 0; border-radius: 4px; background: transparent;
+    color: var(--muted); cursor: pointer; font: inherit; line-height: 1;
+  }
+  .sure-tree-table__toggle:hover { background: var(--highlight); color: var(--text); }
+  .sure-tree-table__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .sure-tree-table__toggle[aria-expanded="true"] .sure-tree-table__chevron { transform: rotate(90deg); }
+  .sure-tree-table__chevron { display: inline-block; font-size: 0.75rem; line-height: 1; }
+  .sure-tree-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sure-tree-table__meta { color: var(--muted); font-size: 0.8rem; }
+  .sure-tree-table__empty { color: var(--muted); font-size: 0.8rem; }`],
 }

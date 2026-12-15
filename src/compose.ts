@@ -83,11 +83,11 @@ export const MAIL_COMPONENTS = [
  * in components/shared.ts but never in the generated theme runs, so
  * compose(all) stays byte-identical to the frozen 0.1.9 fixture.
  */
-export const SHARED_OPT_IN = ['settings', 'tabs'] as const
+export const SHARED_OPT_IN = ['settings', 'tabs', 'num', 'tree-table'] as const
 
 export const COMPONENTS = [
   'auth', 'buttons', 'composites', 'crud', 'dialog', 'document', 'figure', 'settings',
-  'tabs',
+  'tabs', 'num', 'tree-table',
   'footer', 'form', 'markdown', 'menu', 'modal', 'page', 'regions', 'search',
   'sessions', 'sidepanel', 'status', 'table', 'toast',
   ...MAIL_COMPONENTS,
