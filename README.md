@@ -208,6 +208,42 @@ On touch and narrow screens the opt-in `tabsMobile` block joins
 `@layer sure.mobile` after the shared block; the shared `mobileLayer` bytes do
 not change.
 
+### Safe DOM element factory (0.5.0)
+
+`h()` and `el()` (same factory, two names) build DOM nodes without parsing HTML
+strings or assigning HTML sinks. Text and children become text nodes, events
+become listeners, form values/checked are properties, and HTML-sink props or
+`javascript:`/`data:`/`vbscript:` URLs are refused.
+
+```ts
+import { h, el } from '@shing.wong/sure-ui'
+// or: import { h, el } from '@shing.wong/sure-ui/dom'
+
+const row = h('tr', { class: 'sure-tree-table__row' },
+  h('td', { class: 'sure-tree-table__cell' }, 'Cash'),
+  h('td', { class: 'sure-tree-table__cell sure-num' }, '1,234.00'),
+)
+```
+
+`applyProps`, `appendChildren`, `clear`, and `replaceChildren` are exported from
+`./dom` as well. The factory never accepts `innerHTML`, `outerHTML`,
+`insertAdjacentHTML`, `dangerouslySetInnerHTML` or `srcdoc`.
+
+### Accounting utilities (0.5.0)
+
+Two opt-in families ship in all seven themes (including both WCAG-AAA vision
+themes); the default theme strings and the frozen 0.1.9 fixture stay unchanged:
+
+```ts
+compose({ theme: 'nord', components: ['num', 'tree-table'] })
+```
+
+- `num`: `.sure-num { font-variant-numeric: tabular-nums; text-align: right; }`.
+- `tree-table`: `.sure-tree-table*` for hierarchical ledgers — header/cell/row,
+  group/total modifiers, `.sure-tree-table__node` indentation via
+  `--sure-tree-indent`, toggle/chevron, label/meta/empty, selected/hidden states
+  and a focus-visible ring. All colours come from theme tokens.
+
 ### Contrast is measured, not promised
 
 `index.test.ts` asserts, for **every** theme: body text, muted text and

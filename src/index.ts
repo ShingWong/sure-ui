@@ -45,4 +45,7 @@ export type { NotificationMode, NotificationLevel, Notification } from './notifi
 export { mountThemeSwitcher, applyTheme } from './theme-switcher.js'
 export type { ThemeSwitcher, ThemeSwitcherOptions } from './theme-switcher.js'
 
+export { h, el, applyProps, appendChildren, clear, replaceChildren } from './dom.js'
+export type { Child, ElementProps, ElementFactory } from './dom.js'
+
 export * from './tabs.js'

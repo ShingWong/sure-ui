@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # sure-ui — invariant spec
 
-> Status: specified (baseline 0.4.0; 2 hardened, 4 tested, 7 specified — see §5)
-> Owner: sure-ui owner agent · Version: 0.4.0 · License: MIT
+> Status: specified (baseline 0.5.0; 2 hardened, 4 tested, 7 specified — see §5)
+> Owner: sure-ui owner agent · Version: 0.5.0 · License: MIT
 > Depends on: no runtime packages; its own generated theme data (`src/generated/themes.ts`)
 > Consumers: sure-mail, sure-factor, management console, plugin UI (future)
 > Brain: `sure-ui` (`positronic_* --dir <project>`). On 2026-11-30
@@ -52,6 +52,7 @@ default bundle.
 | `src/styles/mobile.ts` | this part | Shared mobile block. Byte-frozen by the seven-theme identity test; edits require a versioned migration. |
 | `src/styles/mail-mobile.ts`, `src/styles/mail-tokens.ts` | this part | Appended only when a mail family is selected. |
 | `src/tabs.ts` | this part | Headless tab store and `tablistKeyAction`; zero DOM, zero runtime deps. |
+| `src/dom.ts` | this part | Shared safe element factory (`h`/`el`); no HTML sink props or unsafe URL schemes. |
 | `src/styles/tabs-mobile.ts`, `src/styles/tabs-console.ts` | this part | Tabs touch rules and console phosphor overrides; opt-in with the family. |
 | `src/compose.ts` (`LAYER_DECL`, `stripLayers`, family selection) | this part | Public layer order and stripping contract. |
 | `src/__fixtures__/themes-0.1.9.json` | this part | Frozen evidence, not a source of truth. Never regenerate casually. |
@@ -80,7 +81,8 @@ consumer-specific class names, and any runtime dependency in the core CSS path.
 | `showNotification()`, `clearNotifications()` | 0.3.8 | Four modes; `message` is untrusted text | Generated apps |
 | `mountThemeSwitcher()`, `applyTheme()` | 0.3.8 | Optional DOM control; native `<select>` | Apps that offer runtime theme choice |
 | `createTabStore()`, `tablistKeyAction()`, `TabStore`, `TabPersistence` | 0.4.0 | Headless tab ordering/veto/persistence and the ARIA key helper; zero DOM and zero runtime deps | Consumers that need shared tab state |
-| Package exports | 0.4.0 | `.`, `./compose`, `./themes`, `./tabs` | npm consumers |
+| `h()`, `el()`, `applyProps()`, `appendChildren()`, `clear()`, `replaceChildren()` | 0.5.0 | Shared safe DOM element factory; text nodes, safe attributes, listeners, no HTML sinks | sure-mail, management console, generated controls |
+| Package exports | 0.5.0 | `.`, `./compose`, `./themes`, `./tabs`, `./dom` | npm consumers |
 | CSS class contract | 0.3.8 | See §4.1 | Generated markup, skins |
 
 ### 4.1 Public class contract
@@ -141,6 +143,13 @@ class name and the state hook are both contract when listed.
   `[data-pinned="true"]`, `[data-closable="false"]`, `[hidden]`. Emitted by
   `compose({ tabs: true })` or `components: ['tabs']`; the console overrides
   ship only when `console: true` and `tabs: true`.
+- `num` (opt-in, 0.5.0): `sure-num` (`font-variant-numeric: tabular-nums;
+  text-align: right`).
+- `tree-table` (opt-in, 0.5.0): `sure-tree-table`, `__header`, `__cell`,
+  `__row`, `__row--group`, `__row--total`, `__node`, `__toggle`, `__chevron`,
+  `__label`, `__meta`, `__empty`; state `__row[hidden]`,
+  `__row.is-selected` / `[aria-selected="true"]`, toggle
+  `[aria-expanded="true"]`; indentation via `--sure-tree-indent`.
 - `console` (opt-in mode, 0.3.9): `sure-console`, `__toolbar`, `__status`,
   `__actions`, `__action`, `__viewport`, `__transcript`; `sure-pane-grid`
   layouts `[data-layout="1x1"|"2x1"|"2x2"]`; `sure-pane` with
@@ -437,3 +446,4 @@ The browser harness is not wired into CI; its last register is 2026-10-10.
 |---|---|---|
 | 2026-11-30 | Initial watertight invariant spec: compose/layers, opt-in families, public classes, a11y/contrast registers, tokens, dependency/mobile/versioning/escaping rules, gaps and OPEN items. | 0.3.8 |
 | 2026-12-01 | Add the opt-in CRT console mode: `compose({ console: true })`, `consoleLayer`/`consoleMobile`/`PHOSPHOR`, AAA phosphor contrast gates, pane grids, scanlines and light print. Default output stays fixture-identical. | 0.3.9 |
+| 2026-12-15 | Add the shared safe DOM element factory (`h`/`el`, `./dom`) with HTML-sink refusals and tests; add opt-in `num` and `tree-table` token-only families across all seven themes. Default output stays fixture-identical. | 0.5.0 |
