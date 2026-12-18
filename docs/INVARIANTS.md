@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # sure-ui — invariant spec
 
-> Status: specified (baseline 0.5.0; 2 hardened, 4 tested, 7 specified — see §5)
-> Owner: sure-ui owner agent · Version: 0.5.0 · License: MIT
+> Status: specified (baseline 0.6.0; 2 hardened, 4 tested, 7 specified — see §5)
+> Owner: sure-ui owner agent · Version: 0.6.0 · License: MIT
 > Depends on: no runtime packages; its own generated theme data (`src/generated/themes.ts`)
 > Consumers: sure-mail, sure-factor, management console, plugin UI (future)
 > Brain: `sure-ui` (`positronic_* --dir <project>`). On 2026-11-30
@@ -150,6 +150,8 @@ class name and the state hook are both contract when listed.
   `__label`, `__meta`, `__empty`; state `__row[hidden]`,
   `__row.is-selected` / `[aria-selected="true"]`, toggle
   `[aria-expanded="true"]`; indentation via `--sure-tree-indent`.
+- `query-bar` (opt-in, 0.6.0): `sure-query-bar`, inline form layout, segmented `sure-pills`, and clickable `sure-money-bar` KPI tiles; notification container classes live here to keep CSP hosts free of inline styles.
+- `sheet` (opt-in, 0.6.0): `sure-form--grid` + wide fields, `sure-sheet` document canvas anatomy, `sure-sheet__grid`, totals, footer and `sure-drawer` slide-over panel; all token-only across seven themes.
 - `console` (opt-in mode, 0.3.9): `sure-console`, `__toolbar`, `__status`,
   `__actions`, `__action`, `__viewport`, `__transcript`; `sure-pane-grid`
   layouts `[data-layout="1x1"|"2x1"|"2x2"]`; `sure-pane` with
@@ -419,6 +421,7 @@ Baseline run: `npm test` on 2026-11-30 — **7 files, 416 tests, all passing**.
 CI `.github/workflows/ci.yml` runs security scan, lint, build, test on Node 20.
 The browser harness is not wired into CI; its last register is 2026-10-10.
 
+
 ## 11. OPEN items
 
 | ID | Question | Owner | Due |
@@ -447,3 +450,4 @@ The browser harness is not wired into CI; its last register is 2026-10-10.
 | 2026-11-30 | Initial watertight invariant spec: compose/layers, opt-in families, public classes, a11y/contrast registers, tokens, dependency/mobile/versioning/escaping rules, gaps and OPEN items. | 0.3.8 |
 | 2026-12-01 | Add the opt-in CRT console mode: `compose({ console: true })`, `consoleLayer`/`consoleMobile`/`PHOSPHOR`, AAA phosphor contrast gates, pane grids, scanlines and light print. Default output stays fixture-identical. | 0.3.9 |
 | 2026-12-15 | Add the shared safe DOM element factory (`h`/`el`, `./dom`) with HTML-sink refusals and tests; add opt-in `num` and `tree-table` token-only families across all seven themes. Default output stays fixture-identical. | 0.5.0 |
+| 2026-12-18 | Add opt-in `query-bar` and `sheet` families (inline/grid forms, pills, money bar, QBO sheet, drawer) across all seven themes; replace notification inline styles with static classes. Default compose output stays fixture-identical. | 0.6.0 |

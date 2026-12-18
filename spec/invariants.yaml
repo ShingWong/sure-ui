@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 part: sure-ui
 title: sure-ui invariant spec
-version: "0.5.0"
+version: "0.6.0"
 status: specified
 owner: sure-ui owner agent
 license: MIT
-updated: "2026-12-15"
+updated: "2026-12-18"
 brain:
   name: sure-ui
   project: "."
@@ -35,8 +35,8 @@ public_contracts:
     shape: "readonly string[] (6 opt-in families)"
     version: "0.3.8"
   - name: SHARED_OPT_IN
-    shape: "readonly string[] (settings, tabs, num, tree-table)"
-    version: "0.5.0"
+    shape: "readonly string[] (settings, tabs, num, tree-table, query-bar, sheet)"
+    version: "0.6.0"
   - name: themes
     shape: "Record<ThemeName, string>; root re-exports nord/forest/dracula/dark/positronic; ./themes adds visionSystem/visionAtkinson by name"
     version: "0.3.8"
@@ -952,3 +952,6 @@ change_log:
   - date: "2026-12-15"
     change: "Add shared safe DOM element factory (h/el, ./dom) and opt-in num/tree-table families across all seven themes; default output unchanged."
     version: "0.5.0"
+  - date: "2026-12-18"
+    change: "Add opt-in query-bar and sheet families and static notification container classes; default compose output stays fixture-identical."
+    version: "0.6.0"

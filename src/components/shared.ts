@@ -830,4 +830,350 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
   .sure-tree-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sure-tree-table__meta { color: var(--muted); font-size: 0.8rem; }
   .sure-tree-table__empty { color: var(--muted); font-size: 0.8rem; }`],
+  'query-bar': [`
+  /* ── query-bar: horizontal single-row query forms, segmented pills, QBO Money Bar ── */
+  .sure-query-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.55rem 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: color-mix(in srgb, var(--field, var(--surface)) 45%, var(--surface));
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+  }
+  .sure-query-bar > .sure-form,
+  .sure-form.sure-form--inline {
+    --sure-form-max-width: none;
+    max-width: none;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 0.65rem;
+  }
+  .sure-form.sure-form--inline > .sure-form__title { display: none; }
+  .sure-form.sure-form--inline .sure-form__field {
+    margin-bottom: 0;
+    flex: 1 1 9.5rem;
+    min-width: 8rem;
+    max-width: 18rem;
+  }
+  .sure-form.sure-form--inline .sure-form__label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.2rem;
+  }
+  .sure-form.sure-form--inline input,
+  .sure-form.sure-form--inline select {
+    min-height: 2.05rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.84rem;
+  }
+  .sure-form.sure-form--inline .sure-form__message { min-height: 0; }
+  .sure-form.sure-form--inline .sure-form__message:empty { display: none; }
+  .sure-form.sure-form--inline .sure-form__actions {
+    margin-top: 0;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.05rem;
+  }
+
+  /* Segmented status filter pills */
+  .sure-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--field, var(--surface)) 70%, var(--bg));
+    border: 1px solid var(--border);
+  }
+  .sure-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.8rem;
+    padding: 0.2rem 0.7rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sure-pill:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .sure-pill[aria-pressed="true"],
+  .sure-pill.is-active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 14%, transparent);
+  }
+  .sure-pill__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.1rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+    color: var(--text);
+  }
+
+  /* QuickBooks-style clickable Money Bar KPI strip */
+  .sure-money-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0.6rem;
+  }
+  .sure-money-bar__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--border);
+    border-radius: var(--radius, 8px);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sure-money-bar__tile:hover { background: var(--table-hover, var(--highlight)); }
+  .sure-money-bar__tile[aria-pressed="true"],
+  .sure-money-bar__tile.is-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .sure-money-bar__tile--draft { border-top-color: var(--muted); }
+  .sure-money-bar__tile--open { border-top-color: var(--accent); }
+  .sure-money-bar__tile--overdue { border-top-color: var(--error); }
+  .sure-money-bar__tile--paid { border-top-color: var(--success, var(--accent)); }
+  .sure-money-bar__value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .sure-money-bar__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .sure-money-bar__meta { font-size: 0.72rem; color: var(--muted); }
+
+  /* Notification container formerly set inline (CSP style-src 'self') */
+  .sure-toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 1000; display: flex; flex-direction: column; gap: 0.5rem; }
+  .toast--clickable { cursor: pointer; }`],
+  'sheet': [`
+  /* ── sheet: 2-column form grids, QBO full-canvas document sheets, slide-over drawer ── */
+  .sure-form.sure-form--grid {
+    --sure-form-max-width: none;
+    max-width: none;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 0.9rem;
+    align-items: start;
+  }
+  .sure-form.sure-form--grid > .sure-form__title,
+  .sure-form.sure-form--grid > .sure-form__group,
+  .sure-form.sure-form--grid > .sure-form__actions,
+  .sure-form.sure-form--grid .sure-form__field--wide {
+    grid-column: 1 / -1;
+  }
+  .sure-form.sure-form--grid .sure-form__field { margin-bottom: 0; }
+  .sure-form.sure-form--grid .sure-form__message { min-height: 0; }
+  .sure-form.sure-form--grid .sure-form__message:empty { display: none; }
+  .sure-form.sure-form--grid .sure-form__actions {
+    margin-top: 0.4rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+  }
+  .sure-form input.sure-num,
+  .sure-form input[inputmode="decimal"] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Full-canvas accounting document sheet (Invoice / Bill / Journal / Batch) */
+  .sure-sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .sure-sheet__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex: 0 0 auto;
+  }
+  .sure-sheet__heading { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+  .sure-sheet__title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+  .sure-sheet__total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.05rem;
+    margin-left: auto;
+    text-align: right;
+  }
+  .sure-sheet__total-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .sure-sheet__total-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .sure-sheet__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .sure-sheet__meta {
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radius, 8px);
+    background: color-mix(in srgb, var(--field, var(--surface)) 55%, var(--surface));
+    border: 1px solid var(--border);
+  }
+  .sure-sheet__meta .sure-form.sure-form--grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem 0.8rem;
+  }
+  .sure-sheet__meta .sure-form__actions { display: none; }
+  .sure-sheet__grid {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+  }
+  .sure-sheet__grid th {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--field, var(--surface)) 60%, var(--surface));
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .sure-sheet__grid th.sure-num { text-align: right; }
+  .sure-sheet__grid td {
+    padding: 0.25rem 0.35rem;
+    border-bottom: 1px solid var(--highlight, var(--border));
+    vertical-align: middle;
+  }
+  .sure-sheet__grid tbody tr:hover td { background: var(--table-hover, var(--highlight)); }
+  .sure-sheet__grid input,
+  .sure-sheet__grid select {
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.25rem 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+  }
+  .sure-sheet__grid input:hover,
+  .sure-sheet__grid select:hover { border-color: var(--border); background: var(--surface); }
+  .sure-sheet__grid input:focus,
+  .sure-sheet__grid select:focus {
+    border-color: var(--focus, var(--accent));
+    background: var(--surface);
+    outline: none;
+  }
+  .sure-sheet__totals {
+    margin-left: auto;
+    min-width: 16rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius, 8px);
+    background: color-mix(in srgb, var(--field, var(--surface)) 45%, var(--surface));
+    border: 1px solid var(--border);
+  }
+  .sure-sheet__totals-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    font-size: 0.85rem;
+  }
+  .sure-sheet__totals-row--grand {
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--border);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .sure-sheet__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.7rem 1.1rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex: 0 0 auto;
+  }
+  .sure-sheet__footer-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+
+  /* Right-side slide-over detail drawer */
+  .sure-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0 0 0 auto;
+    width: min(94vw, 34rem);
+    max-width: 94vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-left: 1px solid var(--border);
+  }
+  @media (max-width: 760px) {
+    .sure-form.sure-form--grid,
+    .sure-sheet__meta .sure-form.sure-form--grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sure-sheet__totals { width: 100%; min-width: 0; }
+  }`],
 }
