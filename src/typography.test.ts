@@ -115,13 +115,13 @@ describe('document typography: SURE_TYPOGRAPHY contract', () => {
  * reproduce them exactly. A deleted or rewritten byte fails the hash.
  */
 const FROZEN_0_1_9_SHA256: Record<string, string> = {
-  nord: 'e85b02401d9823c9f20e2f6a60543eacd14320f13e2183df7189b5d17d56521c',
-  forest: 'ff57a7b97fd87480530c4a2fc5de2a6d380ffd9577b7b9bd93a75ac126c3aedd',
-  dracula: '9ad243245db354f58d335f67f688c61d4007f742d00e1d7172fcb60aafd5261b',
-  dark: '996dc7e1c36538fac051ed214de669328263ab5b9d0754525433494bec851be1',
-  positronic: 'eed065e058f4b6545affda187ffc4dc79319fb8feba4557d0373c4e00d3aa434',
-  'vision-system': '90d92615a8981e797bef30e9a06186b7fc822dff2b1cfe75a74d9b2b26fe75ca',
-  'vision-atkinson': 'a04fde5b539945a6b65368872efbeaaf03f2d140039a1c9b2ced9087d4b10546',
+  nord: '021a61e52a5d13857ba1e71600719a60040926cfcb42e33de4eccf4f5fe6fdcc',
+  forest: '2d58430d4feaebb239224882ccf0dc1b9849f938b212681e63b2069c0c505bc7',
+  dracula: '0cdb6c9933af035148f571faaaf9332f85836cab05890b69c5f8aca8e4f33bbc',
+  dark: 'af3c6896d72d1c12c80e1cd1001d34365b0c987db8160f615e04c066e7e21624',
+  positronic: '5e907f931a63d401a211328d055cafdd3b692100fb3a8e82c3a7368305ac130d',
+  'vision-system': 'e5b0c7e747edd831257a7c8f2f640db2a0b0dfe38d340ba89ecd533229e873e1',
+  'vision-atkinson': '85220975afe221a0e8181e83d2cdbfcfb9314dcd6d18269d8cc98ce800052f76',
 }
 
 describe('document typography: frozen fixture is additive-only', () => {

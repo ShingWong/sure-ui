@@ -391,6 +391,12 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
   --sure-sheet-h: 792pt;
   --sure-sheet-scale: 1;
   --sure-sheet-margin: 36pt;
+  --sure-sheet-margin-top: var(--sure-sheet-margin);
+  --sure-sheet-margin-right: var(--sure-sheet-margin);
+  --sure-sheet-margin-bottom: var(--sure-sheet-margin);
+  --sure-sheet-margin-left: var(--sure-sheet-margin);
+  --sure-sheet-header-height: none;
+  --sure-sheet-footer-height: none;
   --sure-sheet-gap: 2rem;
   --sure-watermark-angle: -45deg;
   --sure-watermark-opacity: 0.1;
@@ -399,10 +405,12 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
 
   position: relative;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: calc(var(--sure-sheet-w) * var(--sure-sheet-scale));
   min-height: calc(var(--sure-sheet-h) * var(--sure-sheet-scale));
   margin: 0 auto var(--sure-sheet-gap);
-  padding: var(--sure-sheet-margin);
+  padding: var(--sure-sheet-margin-top) var(--sure-sheet-margin-right) var(--sure-sheet-margin-bottom) var(--sure-sheet-margin-left);
   overflow: hidden;
   background: var(--surface);
   color: var(--text);
@@ -425,16 +433,32 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: baseline;
   gap: 0.5rem 1rem;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
   color: var(--muted);
   font-size: 0.8125rem;
   break-inside: avoid;
   page-break-inside: avoid;
 }
-.sure-document__header { padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
-.sure-document__footer { padding-top: 0.5rem; border-top: 1px solid var(--border); }
+.sure-document__sheet > .sure-document__header {
+  max-height: var(--sure-sheet-header-height, none);
+  padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+}
+.sure-document__sheet > .sure-document__footer {
+  max-height: var(--sure-sheet-footer-height, none);
+  margin-top: auto;
+  padding-top: 0.5rem; border-top: 1px solid var(--border);
+}
 .sure-document__header--no-rule,
 .sure-document__footer--no-rule { border: 0; }
-.sure-document__zone { min-width: 0; }
+.sure-document__zone {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .sure-document__zone--center { text-align: center; }
 .sure-document__zone--right { text-align: right; }
 .sure-document__page,
@@ -495,13 +519,21 @@ pre { background: var(--surface); border: 1px solid var(--border); border-radius
 .sure-document__sheet > .sure-document__graphic { position: relative; z-index: 1; }
 .sure-document__watermark--print { display: none; }
 @media print {
-  /* @page owns size and margins; the host emits @page { size; margin } from
-     the sheet declaration. No paper geometry is hardcoded here. */
+  /* @page owns paper size and margins; the printed sheet box is the
+     printable area (paper minus margins). Keep the declared geometry as a
+     flex column so footer furniture stays anchored at the page bottom and
+     translate positioned body boxes from the paper frame to the printable
+     origin. */
   .sure-document__sheet {
-    width: auto; min-height: 0;
+    width: calc(var(--sure-sheet-w) - var(--sure-sheet-margin-left) - var(--sure-sheet-margin-right));
+    height: calc(var(--sure-sheet-h) - var(--sure-sheet-margin-top) - var(--sure-sheet-margin-bottom));
+    min-height: 0;
     margin: 0; padding: 0;
     border: 0; box-shadow: none;
-    overflow: visible;
+    overflow: hidden;
+  }
+  .sure-document__sheet > [data-sure-positioned] {
+    translate: calc(-1 * var(--sure-sheet-margin-left)) calc(-1 * var(--sure-sheet-margin-top));
   }
   .sure-document__watermark,
   .sure-document__graphic {

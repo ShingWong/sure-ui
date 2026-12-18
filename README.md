@@ -316,11 +316,17 @@ ship in every theme, and all their colour comes from theme tokens, so the same
 paper prints from a light or a dark theme.
 
 On screen a sheet is drawn as the declared paper — size, margins as padding, a
-gap and a shadow at each break. In print that pretence drops away and `@page`
-owns size and margins: a sheet breaks after itself, sections keep together, and
-the head and foot stay with each sheet (the renderer emits one of each —
-Chromium has no running elements). The watermark rotates by
-`--sure-watermark-angle`, sits behind the body, and prints.
+gap and a shadow at each break. A sheet is a column flex container so header
+furniture sits at the top and footer furniture pins to the bottom margin; each
+furniture band is clipped to the layout's reserved height. In print the sheet
+keeps the printable-box geometry so furniture still anchors at each page
+bottom, while `@page` owns size and margins: a sheet breaks after itself,
+sections keep together, and the head and foot stay with each sheet (the
+renderer emits one of each — Chromium has no running elements). Absolutely
+positioned body boxes emitted by `sure-document` carry `data-sure-positioned`
+and are translated from the paper frame into the printable origin for print.
+The watermark rotates by `--sure-watermark-angle`, sits behind the body, and
+prints.
 
 ```html
 <div class="sure-document">
@@ -343,9 +349,12 @@ Chromium has no running elements). The watermark rotates by
 ```
 
 The renderer sets `--sure-sheet-w/-h`, `--sure-sheet-scale` (preview only),
-`--sure-sheet-margin`, `--sure-watermark-angle/-opacity/-size` and
-`--sure-graphic-max-height` on the sheet; defaults describe portrait letter.
-`--sure-sheet-scale` never reaches the paper.
+`--sure-sheet-margin` and the per-side
+`--sure-sheet-margin-top/-right/-bottom/-left`, reserved furniture heights
+`--sure-sheet-header-height/-footer-height`,
+`--sure-watermark-angle/-opacity/-size` and `--sure-graphic-max-height` on the
+sheet; defaults describe portrait letter. `--sure-sheet-scale` never reaches
+the paper.
 
 Figures are inline SVG built from data → scale → path: no canvas, no charting
 dependency and no animation. Bars and lines carry a dash/pattern fallback so
