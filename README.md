@@ -244,6 +244,25 @@ compose({ theme: 'nord', components: ['num', 'tree-table'] })
   `--sure-tree-indent`, toggle/chevron, label/meta/empty, selected/hidden states
   and a focus-visible ring. All colours come from theme tokens.
 
+### QuickBooks-UX families (opt-in, 0.6.0)
+
+Two more shared opt-in families — `query-bar` and `sheet` — power dense
+accounting forms, QBO-style document sheets and slide-over detail panels. They
+never enter the default theme strings or the frozen 0.1.9 fixture:
+
+```ts
+compose({ theme: 'nord', components: ['form', 'query-bar', 'sheet'] })
+```
+
+- `query-bar`: `.sure-query-bar`, `.sure-form--inline`, segmented `.sure-pills`,
+  `.sure-pill__count`, and the clickable `.sure-money-bar` KPI strip.
+- `sheet`: `.sure-form--grid` + `.sure-form__field--wide`, the full-canvas
+  `.sure-sheet*` document anatomy (header/total/meta/grid/totals/footer),
+  `.sure-drawer` right-side slide-over panel, and `.sure-num` decimal input
+  alignment via `inputmode="decimal"`.
+- Notifications now use `.sure-toast-container` / `.toast--clickable` classes
+  instead of inline styles, keeping strict `style-src 'self'` CSP hosts clean.
+
 ### Contrast is measured, not promised
 
 `index.test.ts` asserts, for **every** theme: body text, muted text and

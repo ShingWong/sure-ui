@@ -19,7 +19,7 @@ function ensureContainer(mode: NotificationMode): HTMLElement {
   if (mode === 'toast') {
     if (!toastContainer) {
       toastContainer = document.createElement('div')
-      toastContainer.style.cssText = 'position:fixed;top:1rem;right:1rem;z-index:1000;display:flex;flex-direction:column;gap:0.5rem;'
+      toastContainer.className = 'sure-toast-container'
       document.body.appendChild(toastContainer)
     }
     return toastContainer
@@ -79,7 +79,7 @@ export function showNotification(n: Notification): void {
     el.className = `toast toast--${level}`
     el.textContent = message
     if (field) {
-      el.style.cursor = 'pointer'
+      el.classList.add('toast--clickable')
       el.addEventListener('click', () => scrollToField(field))
     }
     container.appendChild(el)
