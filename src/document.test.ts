@@ -61,7 +61,17 @@ describe('document: the sheet is the paper', () => {
       const block = documentCss(css)
       expect(block).toContain('box-shadow:')
       expect(block).toContain('width: calc(var(--sure-sheet-w) * var(--sure-sheet-scale))')
-      expect(block).toContain('padding: var(--sure-sheet-margin)')
+      expect(block).toContain(
+        'padding: var(--sure-sheet-margin-top) var(--sure-sheet-margin-right) var(--sure-sheet-margin-bottom) var(--sure-sheet-margin-left)'
+      )
+      // a sheet is a column so footer furniture can pin to the bottom margin
+      expect(block).toContain('display: flex;')
+      expect(block).toContain('flex-direction: column;')
+      expect(block).toContain('margin-top: auto;')
+      // furniture stays inside the layout's reserved header/footer height
+      expect(block).toContain('max-height: var(--sure-sheet-header-height, none)')
+      expect(block).toContain('max-height: var(--sure-sheet-footer-height, none)')
+      expect(block).toContain('text-overflow: ellipsis')
       // watermark stays behind the body, inert, at the renderer-set opacity
       expect(block).toContain('z-index: 0')
       expect(block).toContain('pointer-events: none')
@@ -84,16 +94,28 @@ describe('document: the sheet is the paper', () => {
       expect(block).toContain('.sure-document__signature')
     })
 
-    it(`${name} repeats furniture and prints the watermark, deferring size to @page`, () => {
+    it(`${name} preserves printable sheet geometry, anchors furniture and translates positioned body boxes for print`, () => {
       const block = documentCss(css)
       const print = printCss(block)
-      expect(block).toContain('@page owns size and margins')
-      // print drops the screen pretence; it never declares a paper size
-      expect(print).toContain('width: auto; min-height: 0;')
+      expect(block).toContain('@page owns paper size and margins')
+      // print preserves the printable sheet box so footer anchoring survives
+      expect(print).toContain(
+        'width: calc(var(--sure-sheet-w) - var(--sure-sheet-margin-left) - var(--sure-sheet-margin-right));'
+      )
+      expect(print).toContain(
+        'height: calc(var(--sure-sheet-h) - var(--sure-sheet-margin-top) - var(--sure-sheet-margin-bottom));'
+      )
+      expect(print).toContain('min-height: 0;')
       expect(print).toContain('margin: 0; padding: 0;')
       expect(print).toContain('border: 0; box-shadow: none;')
       expect(print).not.toMatch(/\bsize\s*:/)
       expect(print).not.toMatch(/\d+pt/)
+      // absolutely positioned sure-document body boxes use the paper frame;
+      // translate them into the printable origin so they line up with @page
+      expect(print).toContain('.sure-document__sheet > [data-sure-positioned]')
+      expect(print).toContain(
+        'translate: calc(-1 * var(--sure-sheet-margin-left)) calc(-1 * var(--sure-sheet-margin-top));'
+      )
       // header/footer are sheet furniture (unlike the site footer, which is
       // print-hidden), and a watermark must survive the print stylesheet
       expect(print).toContain('.sure-document__header,')
